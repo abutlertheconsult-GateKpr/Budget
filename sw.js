@@ -1,5 +1,6 @@
-const CACHE = 'clearpath-v6';
+const CACHE = 'clearpath-v7';
 const ASSETS = [
+  '/Budget/',
   '/Budget/index.html',
   '/Budget/manifest.json'
 ];
@@ -28,16 +29,17 @@ self.addEventListener('fetch', e => {
   if (e.request.url.includes('googleapis.com')) return;
   if (e.request.url.includes('jsdelivr.net')) return;
 
+  // Network-First: Always fetch the newest version from GitHub, fallback to cache if offline
   e.respondWith(
-    caches.match(e.request).then(cached => {
-      const network = fetch(e.request).then(resp => {
+    fetch(e.request)
+      .then(resp => {
         if (resp && resp.status === 200 && resp.type === 'basic') {
-          caches.open(CACHE).then(c => c.put(e.request, resp.clone()));
+          const clone = resp.clone();
+          caches.open(CACHE).then(c => c.put(e.request, clone));
         }
         return resp;
-      }).catch(() => cached);
-      return cached || network;
-    })
+      })
+      .catch(() => caches.match(e.request))
   );
 });
 
