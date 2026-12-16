@@ -713,6 +713,295 @@ select.form-input { cursor: pointer; }
 .hs-divider { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 320px; margin: 16px 0; }
 .hs-divider-line { flex:1; height:1px; background:var(--border); }
 .hs-divider-text { font-size:12px; color:var(--text3); }
+
+/* ═══ LIGHT FINTECH DASHBOARD ═══ */
+:root {
+  --bg: #F5F6F8;
+  --bg2: #FFFFFF;
+  --bg3: #F3F4F6;
+  --card: #FFFFFF;
+  --card2: #F9FAFB;
+  --border: #EAECEF;
+  --border2: #DDE1E7;
+  --text: #111827;
+  --text2: #6B7280;
+  --text3: #8A93A2;
+  --accent: #2563EB;
+  --accent2: #3B82F6;
+  --green: #10B981;
+  --green2: #D1FAE5;
+  --red: #DC5252;
+  --red2: #FEE2E2;
+  --orange: #C77B16;
+  --orange2: #FEF3C7;
+  --purple: #8B5CF6;
+}
+
+html, body { background: var(--bg); color: var(--text); }
+.app {
+  width: 100%;
+  max-width: none;
+  min-height: 100%;
+  background: var(--bg);
+}
+.topbar {
+  height: auto;
+  min-height: 76px;
+  padding: 14px 20px;
+  background: var(--bg);
+}
+.topbar-greeting { margin-right: auto; }
+.topbar-greeting-title { font-size: 19px; line-height: 1.25; font-weight: 700; color: var(--text); }
+.topbar-greeting-sub { font-size: 12px; color: var(--text2); }
+.topbar-date { position: static; transform: none; margin-left: auto; font-size: 13px; color: var(--text2); }
+.scroll-area { padding: 0 0 24px; }
+.page.active { min-width: 0; }
+.dashboard-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.dashboard-primary, .dashboard-secondary { min-width: 0; }
+.desktop-sidebar { display: none; }
+.hero-card, .list-card, .calendar-card, .payoff-config-card, .timeline-wrap,
+.stat-box, .acct-group, .setup-card, .method-tile {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: none;
+}
+.hero-card { margin: 0 16px 16px; padding-top: 22px; }
+.list-card, .calendar-card, .payoff-config-card, .timeline-wrap, .acct-group,
+.setup-card, .method-tile { margin-bottom: 16px; }
+.section-label { color: var(--text2); padding-top: 18px; }
+.hero-amount, .stat-box-value { color: var(--text); }
+.hero-badge, .pill-green { background: #ECFDF5; border-color: #A7F3D0; color: #047857; }
+.hero-chart { background: linear-gradient(180deg, rgba(37,99,235,.12), rgba(37,99,235,.02)); }
+.hero-footer { border-color: var(--border); }
+.dashboard-progress-card {
+  margin-bottom: 16px;
+  padding: 20px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+}
+.progress-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.progress-card-title { color: var(--text); font-size: 15px; font-weight: 700; }
+.progress-card-sub { margin-top: 3px; color: var(--text2); font-size: 12px; }
+.progress-link {
+  flex-shrink: 0; padding: 7px 11px; border: 0; border-radius: 999px;
+  background: #EFF6FF; color: var(--accent); font-family: inherit;
+  font-size: 11px; font-weight: 600; cursor: pointer;
+}
+.upcoming-link {
+  display: inline-flex; align-items: center; justify-content: center;
+  margin: 0 0 16px; padding: 8px 14px; border: 0; border-radius: 999px;
+  background: #EFF6FF; color: var(--accent); font: inherit;
+  font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.dashboard-progress-card .budget-bar-wrap { margin: 18px 0 0; padding: 0; }
+.dashboard-summary-stats { padding: 0; }
+.dashboard-progress-card .budget-legend { row-gap: 8px; }
+.topbar-actions { position: relative; display: flex; align-items: center; gap: 8px; }
+.quick-add-trigger {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 38px; padding: 0 13px; border: 0; border-radius: 11px;
+  background: var(--accent); color: #fff; font-family: inherit;
+  font-size: 13px; font-weight: 700; cursor: pointer;
+  white-space: nowrap; transition: background .15s, transform .15s;
+}
+.quick-add-trigger:hover { background: var(--accent2); }
+.quick-add-menu {
+  position: absolute; z-index: 450; top: calc(100% + 10px); right: 0;
+  display: grid; gap: 3px; width: 220px; padding: 8px;
+  background: #fff; border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: 0 14px 40px rgba(17,24,39,.16);
+}
+.quick-add-menu[hidden] { display: none; }
+.quick-add-menu button {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 10px 11px; border: 0; border-radius: 9px;
+  background: transparent; color: var(--text); text-align: left;
+  font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
+}
+.quick-add-menu button:hover { background: #F3F4F6; }
+.quick-add-menu .quick-add-import { margin-top: 4px; border-top: 1px solid var(--border); border-radius: 0 0 9px 9px; }
+.acct-row:hover, .setup-row:hover, .panel-nav-item:hover { background: var(--bg3); }
+.acct-icon, .list-row-icon, .setup-row-icon { background: var(--bg3); }
+.stat-strip { gap: 12px; }
+.stat-box { border: 1px solid var(--border); }
+.budget-bar { background: #E5E7EB; }
+.budget-bar-wrap { padding: 0 16px; }
+.empty { color: var(--text2); }
+.empty strong { color: var(--text); }
+.inline-add { border-color: var(--border2); color: var(--text2); }
+.modal-sheet { background: #fff; }
+.form-input, .hs-code-input { background: #F9FAFB; color: var(--text); border-color: var(--border2); }
+.form-label, .panel-quote, .panel-greeting { color: var(--text2); }
+.modal-title, .method-tile-title, .acct-name, .list-row-name, .setup-row-title { color: var(--text); }
+.tab-bar {
+  max-width: none;
+  background: rgba(255,255,255,.96);
+  border-top: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+}
+.tab-item.active { color: var(--accent); }
+.left-panel { background: #fff; }
+.panel-nav-item { color: var(--text2); border-color: var(--border); }
+.panel-nav-item:hover, .panel-nav-item.active { color: var(--accent); background: #EFF6FF; }
+.panel-overlay { background: rgba(17,24,39,.32); }
+.modal-overlay {
+  align-items: flex-end;
+  padding: 0;
+  background: rgba(17,24,39,.45);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.modal-sheet {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  max-height: 88vh;
+  max-height: 88dvh;
+  overflow: hidden;
+  border-radius: 20px 20px 0 0;
+  background: #fff;
+  transform: translateY(100%);
+  transition: transform .28s cubic-bezier(.2,.8,.2,1);
+  padding-bottom: 0;
+}
+.modal-overlay.open .modal-sheet { transform: translateY(0); }
+.modal-handle { flex: 0 0 auto; background: #D1D5DB; }
+.modal-title-bar { flex: 0 0 auto; border-color: var(--border); }
+.modal-body { min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; }
+.modal-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  flex: 0 0 auto;
+  background: #fff;
+  border-top: 1px solid var(--border);
+  padding-bottom: max(20px, env(safe-area-inset-bottom, 0px));
+}
+.modal-footer .btn-primary { min-height: 46px; }
+.modal-sheet .form-group { margin-bottom: 14px; }
+.modal-sheet .form-label {
+  margin-bottom: 6px;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.modal-sheet .form-input {
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid #D1D5DB;
+  border-radius: 12px;
+  background: #F9FAFB;
+  color: var(--text);
+}
+.modal-sheet .form-row2 { grid-template-columns: 1fr; gap: 0; }
+.form-toast {
+  position: fixed;
+  z-index: 700;
+  left: 50%;
+  bottom: calc(var(--tab-h) + 18px + env(safe-area-inset-bottom, 0px));
+  max-width: calc(100vw - 32px);
+  padding: 10px 16px;
+  border: 1px solid #A7F3D0;
+  border-radius: 999px;
+  background: #ECFDF5;
+  color: #047857;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 10px);
+  transition: opacity .18s ease, transform .18s ease;
+}
+.form-toast.visible { opacity: 1; transform: translate(-50%, 0); }
+
+@media (min-width: 768px) {
+  .scroll-area { padding: 0 24px 28px; }
+  .page { max-width: 1320px; margin: 0 auto; }
+  .hero-card, .list-card, .calendar-card, .payoff-config-card, .timeline-wrap,
+  .acct-group, .setup-card, .method-tile { margin-left: 0; margin-right: 0; }
+  .section-label { padding-left: 0; padding-right: 0; }
+  .stat-strip, .budget-bar-wrap { padding-left: 0; padding-right: 0; }
+}
+@media (min-width: 1024px) {
+  .app { display: grid; grid-template-columns: 220px minmax(0, 1fr); }
+  .desktop-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    padding: 28px 16px;
+    background: #fff;
+    border-right: 1px solid var(--border);
+  }
+  .desktop-brand { padding: 0 12px 12px; font-size: 20px; font-weight: 800; letter-spacing: -.5px; }
+  .desktop-nav { display: grid; gap: 6px; }
+  .desktop-nav-item {
+    display: flex; align-items: center; gap: 12px;
+    width: 100%; padding: 11px 12px; border: 0; border-radius: 12px;
+    background: transparent; color: var(--text2); text-align: left;
+    font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer;
+  }
+  .desktop-nav-item:hover { background: var(--bg3); }
+  .desktop-nav-item .pni { width: 22px; text-align: center; }
+  .app:has(#tab-dashboard.active) .desktop-nav-item[data-tab="dashboard"],
+  .app:has(#tab-recurring.active) .desktop-nav-item[data-tab="recurring"],
+  .app:has(#tab-spending.active) .desktop-nav-item[data-tab="spending"],
+  .app:has(#tab-transactions.active) .desktop-nav-item[data-tab="transactions"] {
+    color: var(--accent); background: #EFF6FF; font-weight: 700;
+  }
+  .app-main { min-width: 0; }
+  .topbar { padding: 18px 32px; }
+  .scroll-area { padding: 0 32px 32px; }
+  .page { max-width: 1440px; }
+  .dashboard-grid { grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); gap: 24px; }
+  .hero-card { margin-bottom: 18px; }
+  .tab-bar { display: none; }
+  .modal-overlay { align-items: center; justify-content: center; padding: 24px; }
+  .modal-sheet {
+    width: min(100%, 480px);
+    max-height: 88vh;
+    max-height: 88dvh;
+    border-radius: 18px;
+    padding-bottom: 0;
+    transform: translateY(12px) scale(.98);
+  }
+  .modal-overlay.open .modal-sheet { transform: translateY(0) scale(1); }
+  .modal-footer { padding-bottom: 20px; }
+  .form-toast { bottom: 24px; }
+}
+@media (max-width: 767px) {
+  .app { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom, 8px)); }
+  .topbar { min-height: 68px; padding: 12px 16px; }
+  .topbar-icon { width: 36px; height: 36px; }
+  .topbar-date { display: none; }
+  .dashboard-grid { gap: 16px; }
+  .hero-card { margin: 0 16px 16px; }
+  .list-card, .calendar-card, .payoff-config-card, .timeline-wrap,
+  .acct-group, .setup-card, .method-tile { margin-left: 16px; margin-right: 16px; }
+  .section-label { padding-left: 16px; padding-right: 16px; }
+  .stat-strip { padding: 0 16px; }
+  .dashboard-summary-stats { padding: 0; }
+  .budget-bar-wrap { padding: 0 16px; }
+  .dashboard-summary-stats { grid-template-columns: 1fr; }
+  .topbar-actions { gap: 4px; }
+  .quick-add-trigger { min-height: 36px; padding: 0 10px; font-size: 12px; }
+  .quick-add-menu { width: min(220px, calc(100vw - 24px)); }
+  .modal-footer { display: flex; flex-direction: column-reverse; gap: 8px; }
+  .modal-footer .btn-primary, .modal-footer .btn-ghost { width: 100%; min-height: 46px; }
+  .tab-bar { padding-left: max(4px, env(safe-area-inset-left)); padding-right: max(4px, env(safe-area-inset-right)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal-sheet, .form-toast, .quick-add-trigger { transition-duration: .01ms; }
+}
 </style>
 </head>
 <body>
@@ -743,18 +1032,48 @@ select.form-input { cursor: pointer; }
 
 <div class="app">
 
-  <!-- ═══ TOP BAR ═══ -->
-  <div class="topbar">
-    <button class="topbar-icon" onclick="openPanel()" title="Settings">⚙️</button>
-    <div class="topbar-date" id="topbarDate">ClearPath</div>
-    <button class="topbar-icon" title="Notifications">🔔</button>
-  </div>
+  <aside class="desktop-sidebar" aria-label="Primary navigation">
+    <div class="desktop-brand">ClearPath</div>
+    <nav class="desktop-nav">
+      <button class="desktop-nav-item" data-tab="dashboard" onclick="switchTab('dashboard')"><span class="pni">⊞</span>Dashboard</button>
+      <button class="desktop-nav-item" data-tab="recurring" onclick="switchTab('recurring')"><span class="pni">🔁</span>Recurring</button>
+      <button class="desktop-nav-item" data-tab="spending" onclick="switchTab('spending')"><span class="pni">🎯</span>Payoff Planner</button>
+      <button class="desktop-nav-item" data-tab="transactions" onclick="switchTab('transactions')"><span class="pni">📊</span>Budget</button>
+      <button class="desktop-nav-item" data-tab="accounts" onclick="switchTab('transactions')"><span class="pni">🏦</span>Accounts</button>
+    </nav>
+  </aside>
 
-  <!-- ═══ SCROLL AREA ═══ -->
-  <div class="scroll-area" id="scrollArea">
+  <main class="app-main">
+    <!-- ═══ TOP BAR ═══ -->
+    <header class="topbar">
+      <button class="topbar-icon" onclick="openPanel()" title="Settings">⚙️</button>
+      <div class="topbar-greeting">
+        <div class="topbar-greeting-title">Good morning</div>
+        <div class="topbar-greeting-sub">Your financial snapshot</div>
+      </div>
+      <div class="topbar-date" id="topbarDate">ClearPath</div>
+      <div class="topbar-actions">
+        <button class="quick-add-trigger" id="quickAddToggle" type="button" aria-expanded="false" aria-controls="quickAddMenu" onclick="toggleQuickAddMenu()">＋ Add</button>
+        <div class="quick-add-menu" id="quickAddMenu" role="menu" hidden>
+          <button type="button" role="menuitem" onclick="closeQuickAddMenu();openIncomeModal()">💵 Income</button>
+          <button type="button" role="menuitem" onclick="closeQuickAddMenu();openBillModal()">📄 Bill</button>
+          <button type="button" role="menuitem" onclick="closeQuickAddMenu();openSubModal()">🔄 Subscription</button>
+          <button type="button" role="menuitem" onclick="closeQuickAddMenu();openDebtModal()">💳 Debt or Loan</button>
+          <button type="button" role="menuitem" onclick="closeQuickAddMenu();openAccountModal()">🏦 Account</button>
+          <button type="button" role="menuitem" onclick="closeQuickAddMenu();openGoalModal()">🎯 Savings Goal</button>
+          <button class="quick-add-import" type="button" role="menuitem" onclick="closeQuickAddMenu();openModal('importModal')">⬆️ Import Backup</button>
+        </div>
+      </div>
+      <button class="topbar-icon" title="Notifications">🔔</button>
+    </header>
+
+    <!-- ═══ SCROLL AREA ═══ -->
+    <div class="scroll-area" id="scrollArea">
 
     <!-- DASHBOARD PAGE -->
     <div id="page-dashboard" class="page active">
+      <div class="dashboard-grid">
+        <div class="dashboard-primary">
 
       <!-- Hero card -->
       <div class="hero-card">
@@ -771,14 +1090,14 @@ select.form-input { cursor: pointer; }
           <svg viewBox="0 0 300 80" preserveAspectRatio="none">
             <defs>
               <linearGradient id="lineGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#5B7FFF" stop-opacity="0.4"/>
-                <stop offset="100%" stop-color="#5B7FFF" stop-opacity="0"/>
+                <stop offset="0%" stop-color="#2563EB" stop-opacity="0.4"/>
+                <stop offset="100%" stop-color="#2563EB" stop-opacity="0"/>
               </linearGradient>
             </defs>
-            <path id="heroPath" d="M0,60 Q75,55 150,50 Q225,45 300,40" fill="none" stroke="#5B7FFF" stroke-width="2.5"/>
+            <path id="heroPath" d="M0,60 Q75,55 150,50 Q225,45 300,40" fill="none" stroke="#2563EB" stroke-width="2.5"/>
             <path id="heroPathFill" d="M0,60 Q75,55 150,50 Q225,45 300,40 L300,80 L0,80 Z" fill="url(#lineGrad)"/>
-            <line x1="0" y1="30" x2="300" y2="30" stroke="rgba(255,255,255,0.12)" stroke-width="1" stroke-dasharray="5,5"/>
-            <text x="260" y="26" font-size="9" fill="rgba(255,255,255,0.3)" font-family="Inter">BUDGET</text>
+            <line x1="0" y1="30" x2="300" y2="30" stroke="rgba(107,114,128,0.2)" stroke-width="1" stroke-dasharray="5,5"/>
+            <text x="260" y="26" font-size="9" fill="rgba(107,114,128,0.7)" font-family="Inter">BUDGET</text>
           </svg>
         </div>
         <div class="hero-footer">
@@ -848,36 +1167,6 @@ select.form-input { cursor: pointer; }
         </div>
       </div>
 
-      <!-- Budget bar -->
-      <div class="budget-bar-wrap">
-        <div class="budget-bar">
-          <div class="budget-seg" id="bsDebt" style="background:#FF5F5F;width:0%"></div>
-          <div class="budget-seg" id="bsBill" style="background:#FFB547;width:0%"></div>
-          <div class="budget-seg" id="bsSub" style="background:#A855F7;width:0%"></div>
-          <div class="budget-seg" id="bsFree2" style="background:#4CC98A;width:0%"></div>
-        </div>
-        <div class="budget-legend">
-          <div class="bleg"><div class="bleg-dot" style="background:#FF5F5F"></div>Debt Mins <strong id="lgD">$0</strong></div>
-          <div class="bleg"><div class="bleg-dot" style="background:#FFB547"></div>Bills <strong id="lgB">$0</strong></div>
-          <div class="bleg"><div class="bleg-dot" style="background:#A855F7"></div>Subs <strong id="lgS">$0</strong></div>
-          <div class="bleg"><div class="bleg-dot" style="background:#4CC98A"></div>Free <strong id="lgF">$0</strong></div>
-        </div>
-      </div>
-
-      <!-- Monthly free cash stat -->
-      <div class="stat-strip">
-        <div class="stat-box">
-          <div class="stat-box-label">Monthly Free Cash</div>
-          <div class="stat-box-value" id="dashFree">$0</div>
-          <div class="stat-box-sub muted">after all obligations</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-box-label">Monthly Interest</div>
-          <div class="stat-box-value red" id="dashInterest">$0</div>
-          <div class="stat-box-sub muted">costing you</div>
-        </div>
-      </div>
-
       <!-- ── SAVINGS GOALS ── -->
       <div class="section-label" style="display:flex;justify-content:space-between;align-items:center;padding-right:20px;">
         SAVINGS GOALS
@@ -889,10 +1178,50 @@ select.form-input { cursor: pointer; }
         </div>
       </div>
 
+        </div>
+        <div class="dashboard-secondary">
       <!-- Upcoming payments -->
       <div class="section-label">COMING SOON</div>
       <div class="list-card" id="dashUpcoming">
         <div class="empty"><div class="e-icon">📅</div><strong>No upcoming payments</strong>Add debts or bills with due dates.</div>
+      </div>
+      <button class="upcoming-link" onclick="switchTab('recurring')">See All Upcoming</button>
+
+      <section class="dashboard-progress-card" aria-label="Monthly budget progress">
+        <div class="progress-card-heading">
+          <div>
+            <div class="progress-card-title">Monthly Allocation</div>
+            <div class="progress-card-sub">Where your income is going</div>
+          </div>
+          <button class="progress-link" onclick="switchTab('transactions')">See All Categories</button>
+        </div>
+        <div class="budget-bar-wrap">
+          <div class="budget-bar">
+            <div class="budget-seg" id="bsDebt" style="background:#2563EB;width:0%"></div>
+            <div class="budget-seg" id="bsBill" style="background:#60A5FA;width:0%"></div>
+            <div class="budget-seg" id="bsSub" style="background:#93C5FD;width:0%"></div>
+            <div class="budget-seg" id="bsFree2" style="background:#10B981;width:0%"></div>
+          </div>
+          <div class="budget-legend">
+            <div class="bleg"><div class="bleg-dot" style="background:#2563EB"></div>Debt Mins <strong id="lgD">$0</strong></div>
+            <div class="bleg"><div class="bleg-dot" style="background:#60A5FA"></div>Bills <strong id="lgB">$0</strong></div>
+            <div class="bleg"><div class="bleg-dot" style="background:#93C5FD"></div>Subs <strong id="lgS">$0</strong></div>
+            <div class="bleg"><div class="bleg-dot" style="background:#10B981"></div>Free <strong id="lgF">$0</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="stat-strip dashboard-summary-stats">
+        <div class="stat-box">
+          <div class="stat-box-label">Monthly Free Cash</div>
+          <div class="stat-box-value" id="dashFree">$0</div>
+          <div class="stat-box-sub muted">after all obligations</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-label">Monthly Interest</div>
+          <div class="stat-box-value red" id="dashInterest">$0</div>
+          <div class="stat-box-sub muted">costing you</div>
+        </div>
       </div>
 
       <!-- Quick setup -->
@@ -931,6 +1260,8 @@ select.form-input { cursor: pointer; }
         </div>
       </div>
 
+        </div>
+      </div>
     </div><!-- /dashboard -->
 
     <!-- RECURRING PAGE -->
@@ -1034,16 +1365,16 @@ select.form-input { cursor: pointer; }
 
       <div class="budget-bar-wrap" style="margin-top:4px">
         <div class="budget-bar" style="height:14px;border-radius:7px">
-          <div class="budget-seg" id="bsDebtB" style="background:#FF5F5F;width:0%"></div>
-          <div class="budget-seg" id="bsBillB" style="background:#FFB547;width:0%"></div>
-          <div class="budget-seg" id="bsSubB" style="background:#A855F7;width:0%"></div>
-          <div class="budget-seg" id="bsFreeB" style="background:#4CC98A;width:0%"></div>
+          <div class="budget-seg" id="bsDebtB" style="background:#2563EB;width:0%"></div>
+          <div class="budget-seg" id="bsBillB" style="background:#60A5FA;width:0%"></div>
+          <div class="budget-seg" id="bsSubB" style="background:#93C5FD;width:0%"></div>
+          <div class="budget-seg" id="bsFreeB" style="background:#10B981;width:0%"></div>
         </div>
         <div class="budget-legend" style="margin-top:12px">
-          <div class="bleg"><div class="bleg-dot" style="background:#FF5F5F"></div>Debt Min. <strong id="lgDB">$0</strong></div>
-          <div class="bleg"><div class="bleg-dot" style="background:#FFB547"></div>Bills <strong id="lgBB">$0</strong></div>
-          <div class="bleg"><div class="bleg-dot" style="background:#A855F7"></div>Subs <strong id="lgSB">$0</strong></div>
-          <div class="bleg"><div class="bleg-dot" style="background:#4CC98A"></div>Free <strong id="lgFB">$0</strong></div>
+          <div class="bleg"><div class="bleg-dot" style="background:#2563EB"></div>Debt Min. <strong id="lgDB">$0</strong></div>
+          <div class="bleg"><div class="bleg-dot" style="background:#60A5FA"></div>Bills <strong id="lgBB">$0</strong></div>
+          <div class="bleg"><div class="bleg-dot" style="background:#93C5FD"></div>Subs <strong id="lgSB">$0</strong></div>
+          <div class="bleg"><div class="bleg-dot" style="background:#10B981"></div>Free <strong id="lgFB">$0</strong></div>
         </div>
       </div>
 
@@ -1137,7 +1468,7 @@ select.form-input { cursor: pointer; }
 
     </div>
 
-  </div><!-- /scroll-area -->
+    </div><!-- /scroll-area -->
 
   <!-- ═══ BOTTOM TAB BAR ═══ -->
   <div class="tab-bar">
@@ -1163,6 +1494,7 @@ select.form-input { cursor: pointer; }
       <div class="tab-label">More</div>
     </button>
   </div>
+  </main>
 
 </div><!-- /app -->
 
@@ -1258,7 +1590,6 @@ select.form-input { cursor: pointer; }
         <span style="font-size:11px;font-weight:600;color:var(--text2)">Import</span>
       </button>
     </div>
-    <input type="file" id="importFileInput" accept=".json" style="display:none" onchange="importData(event)">
     <div id="backupStatus" style="font-size:11px;text-align:center;margin-top:8px;min-height:16px;color:var(--green)"></div>
   </div>
 </div>
@@ -1474,6 +1805,28 @@ select.form-input { cursor: pointer; }
     </div>
   </div>
 </div>
+
+<div class="modal-overlay" id="importModal">
+  <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+    <div class="modal-handle"></div>
+    <div class="modal-title-bar">
+      <div class="modal-title" id="importModalTitle">Import Backup</div>
+      <button class="modal-close-btn" onclick="closeModal('importModal')" aria-label="Close import dialog">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:14px;color:var(--text2);margin-bottom:16px">
+        Restore ClearPath data from a previously downloaded JSON backup. Importing replaces your current data.
+      </p>
+      <input type="file" id="importFileInput" accept=".json" style="display:none" onchange="importData(event)">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('importModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="document.getElementById('importFileInput').click()">Choose Backup File</button>
+    </div>
+  </div>
+</div>
+
+<div class="form-toast" id="formToast" role="status" aria-live="polite"></div>
 
 <script>
 // ══════════ SUPABASE CONFIG ══════════
@@ -1819,6 +2172,34 @@ function openModal(id){ document.getElementById(id).classList.add('open'); docum
 function closeModal(id){ document.getElementById(id).classList.remove('open'); document.body.style.overflow=''; }
 document.querySelectorAll('.modal-overlay').forEach(m=>{
   m.addEventListener('click', e=>{ if(e.target===m){ m.classList.remove('open'); document.body.style.overflow=''; } });
+});
+let formToastTimer;
+function showFormToast(message){
+  const toast=document.getElementById('formToast');
+  toast.textContent=message;
+  toast.classList.add('visible');
+  clearTimeout(formToastTimer);
+  formToastTimer=setTimeout(()=>toast.classList.remove('visible'),2600);
+}
+function closeQuickAddMenu(){
+  const menu=document.getElementById('quickAddMenu');
+  if(!menu) return;
+  menu.hidden=true;
+  document.getElementById('quickAddToggle').setAttribute('aria-expanded','false');
+}
+function toggleQuickAddMenu(){
+  const menu=document.getElementById('quickAddMenu');
+  menu.hidden=!menu.hidden;
+  document.getElementById('quickAddToggle').setAttribute('aria-expanded',String(!menu.hidden));
+}
+document.addEventListener('click',e=>{
+  if(e.target instanceof Element&&!e.target.closest('.topbar-actions')) closeQuickAddMenu();
+});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape') return;
+  const activeModal=document.querySelector('.modal-overlay.open');
+  if(activeModal){ closeModal(activeModal.id); return; }
+  closeQuickAddMenu();
 });
 
 // ══════════ METHODS ══════════
@@ -2357,6 +2738,7 @@ function saveDebt(){
   if(_editDebt>=0) state.debts[_editDebt]=obj; else state.debts.push(obj);
   _editDebt=-1;
   save();closeModal('debtModal');
+  showFormToast('Debt saved');
   renderAll();if(currentTab==='recurring')renderRecurringPage();if(currentTab==='spending')recalcPayoff();
 }
 function removeDebt(i){if(!confirm('Delete this debt?'))return;state.debts.splice(i,1);save();renderAll();renderRecurringPage();}
@@ -2382,6 +2764,7 @@ function saveAccount(){
   if(_editAccount>=0) state.accounts[_editAccount]=obj; else state.accounts.push(obj);
   _editAccount=-1;
   save();closeModal('accountModal');
+  showFormToast('Account saved');
   renderAll();if(currentTab==='transactions')renderBudgetPage();
 }
 function removeAccount(i){if(!confirm('Delete this account?'))return;state.accounts.splice(i,1);save();renderAll();renderBudgetPage();}
@@ -2421,6 +2804,7 @@ function saveIncome(){
   if(_editIncome>=0) state.incomes[_editIncome]=obj; else state.incomes.push(obj);
   _editIncome=-1;
   save();closeModal('incomeModal');
+  showFormToast('Income saved');
   document.getElementById('iHint').textContent='';
   renderAll();if(currentTab==='transactions')renderBudgetPage();
 }
@@ -2447,6 +2831,7 @@ function saveBill(){
   if(_editBill>=0) state.bills[_editBill]=obj; else state.bills.push(obj);
   _editBill=-1;
   save();closeModal('billModal');
+  showFormToast('Bill saved');
   renderAll();if(currentTab==='recurring')renderRecurringPage();
 }
 function removeBill(i){if(!confirm('Delete this bill?'))return;state.bills.splice(i,1);save();renderAll();renderRecurringPage();}
@@ -2472,6 +2857,7 @@ function saveSub(){
   if(_editSub>=0) state.subscriptions[_editSub]=obj; else state.subscriptions.push(obj);
   _editSub=-1;
   save();closeModal('subModal');
+  showFormToast('Subscription saved');
   renderAll();if(currentTab==='recurring')renderRecurringPage();
 }
 function removeSub(i){if(!confirm('Delete this subscription?'))return;state.subscriptions.splice(i,1);save();renderAll();renderRecurringPage();}
@@ -2543,6 +2929,8 @@ function importData(event){
       if(currentTab==='transactions') renderBudgetPage();
       if(currentTab==='spending') recalcPayoff();
       showBackupStatus('✓ Data imported successfully!', 'var(--green)');
+      if(document.getElementById('importModal').classList.contains('open')) closeModal('importModal');
+      showFormToast('Backup imported successfully');
     } catch(err){
       showBackupStatus('✕ Invalid file: ' + err.message, 'var(--red)');
     }
@@ -2778,6 +3166,7 @@ function saveGoal(){
   if(_editGoal>=0) state.goals[_editGoal]=obj; else state.goals.push(obj);
   _editGoal=-1;
   save(); closeModal('goalModal');
+  showFormToast('Savings goal saved');
   renderGoals();
 }
 
