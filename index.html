@@ -622,6 +622,7 @@ select.form-input { cursor: pointer; }
   transform: translateY(20px); opacity: 0;
   animation: slideUp 0.3s forwards;
 }
+.update-banner[hidden] { display: none !important; }
 @keyframes slideUp { to { transform: translateY(0); opacity: 1; } }
 .update-banner-text { flex: 1; }
 .update-banner-btn {
@@ -1824,6 +1825,12 @@ html, body { background: var(--bg); color: var(--text); }
       <button class="btn btn-primary" onclick="document.getElementById('importFileInput').click()">Choose Backup File</button>
     </div>
   </div>
+</div>
+
+<div id="update-banner" class="update-banner" hidden>
+  <span style="font-size:18px">🔄</span>
+  <span id="update-banner-text" class="update-banner-text">A new version is available.</span>
+  <button id="update-now" class="update-banner-btn" type="button">Update Now</button>
 </div>
 
 <div class="form-toast" id="formToast" role="status" aria-live="polite"></div>
@@ -3175,30 +3182,43 @@ function removeGoal(i){
   state.goals.splice(i,1); save(); renderGoals();
 }
 
-// ══════════ PWA — UPDATE BANNER ══════════
-function showUpdateBanner(){
-  const existing = document.getElementById('updateBanner');
-  if(existing) return;
-  const banner = document.createElement('div');
-  banner.id = 'updateBanner';
-  banner.className = 'update-banner';
-  banner.innerHTML = `
-    <span style="font-size:18px">🔄</span>
-    <div class="update-banner-text">App update available!</div>
-    <button class="update-banner-btn" onclick="applyUpdate()">Refresh</button>
-    <button class="update-banner-btn" style="background:rgba(255,255,255,0.1)" onclick="this.closest('.update-banner').remove()">Later</button>
-  `;
-  document.body.appendChild(banner);
+// ══════════ PWA — APPLICATION UPDATE SYSTEM ══════════
+const banner = document.getElementById('update-banner');
+const updateButton = document.getElementById('update-now');
+const CURRENT_VERSION = localStorage.getItem('appVersion') || '1';
+let availableVersion = null;
+let serviceWorkerUpdateAvailable = false;
+let reg = null;
+let refreshing = false;
+let updateReloadApproved = false;
+
+function showUpdate(){
+  banner.hidden = false;
 }
 
-function applyUpdate(){
-  if('serviceWorker' in navigator){
-    navigator.serviceWorker.getRegistration().then(reg => {
-      if(reg && reg.waiting) reg.waiting.postMessage({type:'SKIP_WAITING'});
-    });
+async function checkAppVersion(){
+  try {
+    const response = await fetch(
+      './version.json?t=' + Date.now(),
+      { cache: 'no-store' }
+    );
+
+    if(!response.ok) return;
+
+    const data = await response.json();
+    if(Number(data.version) > Number(CURRENT_VERSION)){
+      availableVersion = data.version;
+      showUpdate();
+    } else if(!serviceWorkerUpdateAvailable){
+      banner.hidden = true;
+    }
+  } catch(err){
+    console.log('Version check failed:', err);
   }
-  window.location.reload();
 }
+
+checkAppVersion();
+setInterval(checkAppVersion, 60000);
 
 // ══════════ PWA — INSTALL PROMPT ══════════
 let deferredInstallPrompt = null;
@@ -3301,27 +3321,57 @@ function showIOSInstallModal(){
 
 // ══════════ SERVICE WORKER REGISTRATION ══════════
 if('serviceWorker' in navigator){
-  navigator.serviceWorker.register('sw.js')
-    .then(reg => {
-      reg.update();
+  navigator.serviceWorker.register('./service-worker.js')
+    .then(async registration => {
+      reg = registration;
+
+      if(reg.waiting){
+        serviceWorkerUpdateAvailable = true;
+        showUpdate();
+      }
+
       reg.addEventListener('updatefound', () => {
-        const nw = reg.installing;
-        if(!nw) return;
-        nw.addEventListener('statechange', () => {
-          if(nw.state === 'installed' && navigator.serviceWorker.controller) showUpdateBanner();
+        const worker = reg.installing;
+        if(!worker) return;
+
+        worker.addEventListener('statechange', () => {
+          if(
+            worker.state === 'installed' &&
+            navigator.serviceWorker.controller
+          ){
+            serviceWorkerUpdateAvailable = true;
+            showUpdate();
+          }
         });
       });
-    })
-    .catch(()=>{});
 
-  let refreshing = false;
+      await reg.update();
+    })
+    .catch(err => {
+      console.log('Service worker registration failed:', err);
+    });
+
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if(!refreshing){
-      refreshing = true;
-      window.location.reload();
-    }
+    if(refreshing) return;
+    if(!updateReloadApproved) return;
+
+    refreshing = true;
+    window.location.reload();
   });
 }
+
+updateButton.addEventListener('click', () => {
+  if(availableVersion !== null){
+    localStorage.setItem('appVersion', String(availableVersion));
+  }
+
+  if(reg && reg.waiting){
+    updateReloadApproved = true;
+    reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+  } else {
+    window.location.reload();
+  }
+});
 // ══════════ INIT ══════════
 renderAll();
 renderCalendar();
