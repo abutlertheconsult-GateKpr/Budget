@@ -1036,26 +1036,33 @@ html, body { background: var(--bg); color: var(--text); }
 <body>
 
 <!-- ═══ HOUSEHOLD SETUP SCREEN ═══ -->
-<div class="household-screen" id="householdScreen" style="display:none">
+<div class="household-screen" id="householdScreen">
   <div class="hs-logo">🏠</div>
   <div class="hs-title">Welcome to ClearPath</div>
-  <div class="hs-sub">Create or join a household to sync your budget with your partner in real time.</div>
+  <div class="hs-sub">Sign in with Google, then create a household or join one with a one-time invite.</div>
 
-  <div class="hs-input-wrap">
-    <input class="hs-code-input" id="hsCodeInput" type="text" placeholder="enter household code" maxlength="24" autocomplete="off" autocorrect="off" spellcheck="false">
+  <div id="authStatus" class="hs-hint" aria-live="polite">Checking Google sign-in…</div>
+  <button class="hs-btn" id="googleSignInButton" type="button" onclick="signInWithGoogle()">Sign in with Google</button>
+  <button class="hs-btn hs-btn-ghost" id="screenSignOutButton" type="button" onclick="signOutWithGoogle()" hidden>Sign out</button>
+
+  <div id="householdActions" style="display:none;width:100%;max-width:320px">
+    <div class="hs-input-wrap">
+      <input class="hs-code-input" id="hsCodeInput" type="text" placeholder="paste one-time invite code" maxlength="64" autocomplete="off" autocorrect="off" spellcheck="false">
+    </div>
+    <div id="hsHint" class="hs-hint" aria-live="polite">Create a new household, or enter an invite code from a family member.</div>
+    <button class="hs-btn" type="button" onclick="createHousehold()">Create a new household</button>
+    <button class="hs-btn hs-btn-ghost" type="button" onclick="joinHousehold()">Join with invite code</button>
   </div>
-  <div class="hs-hint" id="hsHint">Pick any short code — like <strong>johnson-home</strong> or <strong>smith-budget</strong>.<br>Your partner enters the same code to join.</div>
 
   <div class="hs-divider" style="margin-top:20px">
     <div class="hs-divider-line"></div>
-    <div class="hs-divider-text">READY?</div>
+    <div class="hs-divider-text">OR</div>
     <div class="hs-divider-line"></div>
   </div>
 
-  <button class="hs-btn" onclick="joinHousehold()">Create / Join Household →</button>
-  <button class="hs-btn hs-btn-ghost" onclick="skipHousehold()">Use locally (no sync)</button>
+  <button class="hs-btn hs-btn-ghost" type="button" onclick="skipHousehold()">Continue locally (no sync)</button>
   <div style="font-size:11px;color:var(--text3);margin-top:16px;max-width:300px;line-height:1.6">
-    🔒 Your data is stored privately under your household code. Only people who know the code can access it.
+    🔒 Household data is available only to signed-in members. Invite codes expire after 24 hours and work once.
   </div>
 </div>
 
@@ -1606,20 +1613,25 @@ html, body { background: var(--bg); color: var(--text); }
         <div id="syncStatusText" style="font-size:11px;color:var(--text3)">Offline</div>
       </div>
 
-      <!-- Code row -->
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <!-- Household invite -->
+      <div style="margin-bottom:12px">
         <div>
-          <div style="font-size:10px;color:var(--text3);margin-bottom:2px">YOUR CODE</div>
-          <div style="font-size:17px;font-weight:800;color:var(--accent);letter-spacing:1px;font-family:monospace" id="householdCodeLabel">—</div>
+          <div style="font-size:10px;color:var(--text3);margin-bottom:2px">HOUSEHOLD</div>
+          <div style="font-size:13px;font-weight:700;color:var(--text)" id="householdCodeLabel">Connected</div>
         </div>
-        <button onclick="copyHouseholdCode()" style="background:rgba(91,127,255,0.12);border:1px solid rgba(91,127,255,0.25);border-radius:8px;padding:6px 12px;color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit" id="copyCodeBtn">📋 Copy</button>
+        <button id="generateInviteButton" onclick="generateHouseholdInvite()" style="margin-top:8px;background:rgba(91,127,255,0.12);border:1px solid rgba(91,127,255,0.25);border-radius:8px;padding:8px 12px;color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;display:none">＋ Generate one-time invite</button>
+        <div id="inviteCodePanel" style="display:none;margin-top:8px;padding:10px;background:var(--bg2);border-radius:10px">
+          <div style="font-size:11px;color:var(--text2);margin-bottom:6px">Share this code once. It expires in 24 hours.</div>
+          <code id="inviteCodeValue" style="display:block;word-break:break-all;font-size:12px;color:var(--accent);margin-bottom:8px"></code>
+          <button onclick="copyInviteCode()" style="background:rgba(91,127,255,0.12);border:1px solid rgba(91,127,255,0.25);border-radius:8px;padding:6px 12px;color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">📋 Copy invite</button>
+        </div>
       </div>
 
       <!-- Members online -->
       <div style="background:var(--bg2);border-radius:10px;padding:10px 12px;margin-bottom:10px">
-        <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">Members Online</div>
+        <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">Household Members</div>
         <div id="membersList" style="display:flex;flex-direction:column;gap:6px">
-          <div style="font-size:12px;color:var(--text3)">Detecting members...</div>
+          <div style="font-size:12px;color:var(--text3)">Loading members…</div>
         </div>
       </div>
 
@@ -1630,11 +1642,11 @@ html, body { background: var(--bg); color: var(--text); }
 
       <!-- Actions -->
       <div style="display:flex;gap:8px">
-        <button onclick="copyHouseholdCode()" style="flex:1;padding:9px;background:rgba(91,127,255,0.1);border:1px solid rgba(91,127,255,0.25);border-radius:10px;color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">
-          Share Code
+        <button id="leaveHouseholdButton" onclick="leaveHousehold()" style="flex:1;padding:9px;background:rgba(255,95,95,0.08);border:1px solid rgba(255,95,95,0.2);border-radius:10px;color:var(--red);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;display:none">
+          Leave Household
         </button>
-        <button onclick="leaveHousehold()" style="flex:1;padding:9px;background:rgba(255,95,95,0.08);border:1px solid rgba(255,95,95,0.2);border-radius:10px;color:var(--red);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">
-          Unjoin
+        <button onclick="signOutWithGoogle()" style="flex:1;padding:9px;background:var(--bg2);border:1px solid var(--border2);border-radius:10px;color:var(--text2);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">
+          Sign out
         </button>
       </div>
     </div>
@@ -1974,18 +1986,88 @@ const SUPABASE_URL = 'https://ixwmndzgugngkzlvywpv.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml4d21uZHpndWduZ2t6bHZ5d3B2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI0MzMxODQsImV4cCI6MjA5ODAwOTE4NH0.MBul_Qnv-36oOtWVEM55E4kSccyQO19AHFZW2NhizeE';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// 2. Your login function
+let currentUser = null;
+let currentHouseholdRole = 'member';
+let householdMembers = [];
+let pendingInviteCode = null;
+let myMemberId = null;
+
 async function signInWithGoogle() {
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: 'google', 
-    options: {
-      // This forces the mobile device to redirect to your exact GitHub Pages URL
-      redirectTo: 'https://abutlertheconsult-gatekpr.github.io/Budget/' 
-    }
-  })
-  
-  if (error) console.error('Login error:', error.message)
+  try{
+    const redirectUrl = new URL(window.location.href);
+    redirectUrl.search = '';
+    redirectUrl.hash = '';
+    const { error } = await sb.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: redirectUrl.toString()
+      }
+    });
+    if(error) setHouseholdMessage('Google sign-in failed: '+error.message);
+  }catch(error){
+    setHouseholdMessage('Google sign-in failed: '+error.message);
+  }
 }
+
+function getSignedInDisplayName(){
+  const metadata=currentUser?.user_metadata||{};
+  return metadata.full_name||metadata.name||currentUser?.email?.split('@')[0]||'Household member';
+}
+
+function updateAuthUI(){
+  const status=document.getElementById('authStatus');
+  const signIn=document.getElementById('googleSignInButton');
+  const signOut=document.getElementById('screenSignOutButton');
+  const actions=document.getElementById('householdActions');
+  if(status){
+    status.textContent=currentUser
+      ? 'Signed in with Google as '+getSignedInDisplayName()+'.'
+      : 'Sign in with Google to create or join a synced household.';
+  }
+  if(signIn) signIn.hidden=!!currentUser;
+  if(signOut) signOut.hidden=!currentUser;
+  if(actions) actions.style.display=currentUser?'block':'none';
+}
+
+function setHouseholdMessage(message){
+  const hint=document.getElementById('hsHint');
+  if(hint) hint.textContent=message;
+}
+
+async function signOutWithGoogle(){
+  try{
+    const {error}=await sb.auth.signOut();
+    if(error) throw error;
+  }catch(error){
+    setHouseholdMessage('Could not sign out: '+error.message);
+    return;
+  }
+  if(syncChannel){syncChannel.unsubscribe();syncChannel=null;}
+  stopPresence();
+  householdId=null;
+  currentUser=null;
+  myMemberId=null;
+  pendingInviteCode=null;
+  document.getElementById('inviteCodePanel').style.display='none';
+  setSyncStatus('offline');
+  updateAuthUI();
+  showHouseholdScreen();
+}
+
+sb.auth.onAuthStateChange((event,session)=>{
+  currentUser=session?.user||null;
+  myMemberId=currentUser?.id||null;
+  updateAuthUI();
+  if(event==='SIGNED_OUT'){
+    if(syncChannel){syncChannel.unsubscribe();syncChannel=null;}
+    stopPresence();
+    householdId=null;
+    setSyncStatus('offline');
+    showHouseholdScreen();
+  } else if(event==='SIGNED_IN'){
+    setTimeout(()=>resumeSavedHousehold(),0);
+  }
+});
 
 // ══════════ STATE ══════════
 const state = {
@@ -2012,9 +2094,9 @@ let syncChannel = null;
 let isSyncing = false;
 
 // ══════════ SYNC STATUS UI ══════════
-let myMemberId = 'member-' + Math.random().toString(36).slice(2,8);
 let lastSynced = null;
 let presenceChannel = null;
+let presenceHeartbeat = null;
 let onlineMembers = {}; // { memberId: { name, lastSeen } }
 
 function setSyncStatus(status){
@@ -2032,7 +2114,9 @@ function setSyncStatus(status){
     if(hCard) hCard.style.display='block';
     if(nCard) nCard.style.display='none';
     const lbl = document.getElementById('householdCodeLabel');
-    if(lbl) lbl.textContent = householdId;
+    if(lbl) lbl.textContent = 'Connected · '+(currentHouseholdRole==='owner'?'Owner':'Member');
+    const leaveButton=document.getElementById('leaveHouseholdButton');
+    if(leaveButton) leaveButton.style.display=currentHouseholdRole==='owner'?'none':'inline-block';
   } else {
     if(hCard) hCard.style.display='none';
     if(nCard) nCard.style.display='flex';
@@ -2048,36 +2132,84 @@ function updateLastSynced(){
 function renderMembers(){
   const el = document.getElementById('membersList');
   if(!el) return;
-  const ids = Object.keys(onlineMembers);
-  if(!ids.length){
-    el.innerHTML = '<div style="font-size:12px;color:var(--text3)">Just you right now</div>';
+  if(!householdMembers.length){
+    el.textContent = currentUser?'Loading household members…':'Sign in to view members.';
     return;
   }
-  el.innerHTML = ids.map(id => {
-    const m = onlineMembers[id];
-    const isMe = id === myMemberId;
-    const ago = m.lastSeen ? Math.floor((Date.now() - m.lastSeen) / 1000) : null;
-    const agoTxt = ago === null ? '' : ago < 10 ? 'active now' : ago < 60 ? (ago + 's ago') : 'a moment ago';
+  el.innerHTML = householdMembers.map(member => {
+    const presence=onlineMembers[member.user_id];
+    const isMe=member.user_id===myMemberId;
+    const name=escapeHTML(member.display_name||presence?.name||(isMe?'You':'Household member'));
+    const status=presence?'Online':'Offline';
     return `<div style="display:flex;align-items:center;gap:8px">
-      <div style="width:8px;height:8px;border-radius:50%;background:${isMe?'var(--accent)':'var(--green)'};flex-shrink:0;box-shadow:0 0 6px ${isMe?'rgba(91,127,255,0.6)':'rgba(76,201,138,0.6)'};"></div>
-      <div style="font-size:12px;font-weight:600;color:var(--text)">${m.name || (isMe ? 'You' : 'Partner')}</div>
-      <div style="font-size:10px;color:var(--text3);margin-left:auto">${agoTxt}</div>
+      <div style="width:8px;height:8px;border-radius:50%;background:${presence?'var(--green)':'var(--text3)'};flex-shrink:0"></div>
+      <div style="font-size:12px;font-weight:600;color:var(--text)">${name}${isMe?' (you)':''}</div>
+      <div style="font-size:10px;color:var(--text3);margin-left:auto">${status}</div>
     </div>`;
   }).join('');
+  const inviteButton=document.getElementById('generateInviteButton');
+  if(inviteButton) inviteButton.style.display=currentHouseholdRole==='owner'?'inline-block':'none';
+  const leaveButton=document.getElementById('leaveHouseholdButton');
+  if(leaveButton) leaveButton.style.display=currentHouseholdRole==='owner'?'none':'inline-block';
 }
 
-function copyHouseholdCode(){
-  if(!householdId) return;
-  navigator.clipboard?.writeText(householdId).catch(()=>{});
-  const btn = document.getElementById('copyCodeBtn');
-  if(btn){ btn.textContent = '✅ Copied!'; setTimeout(()=>{ btn.textContent = '📋 Copy'; }, 2000); }
-  showSyncToast('📋 Code copied — share it with your partner!');
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g,char=>({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[char]));
+}
+
+async function loadHouseholdMembers(){
+  if(!householdId||!currentUser) return;
+  const {data,error}=await sb.rpc('list_clearpath_household_members',{
+    p_household_id:householdId
+  });
+  if(error){
+    console.warn('Could not load household members:',error.message);
+    setSyncStatus('error');
+    return;
+  }
+  householdMembers=data||[];
+  const me=householdMembers.find(member=>member.user_id===currentUser.id);
+  currentHouseholdRole=me?.role||'member';
+  renderMembers();
+}
+
+async function generateHouseholdInvite(){
+  if(!householdId||currentHouseholdRole!=='owner') return;
+  const button=document.getElementById('generateInviteButton');
+  if(button) button.disabled=true;
+  try{
+    const {data,error}=await sb.rpc('create_clearpath_household_invite',{
+      p_household_id:householdId
+    });
+    if(error) throw error;
+    pendingInviteCode=data;
+    document.getElementById('inviteCodeValue').textContent=pendingInviteCode;
+    document.getElementById('inviteCodePanel').style.display='block';
+    showSyncToast('One-time invite created. Share it within 24 hours.');
+  }catch(error){
+    showSyncToast('Could not create invite: '+error.message);
+  }finally{
+    if(button) button.disabled=false;
+  }
+}
+
+async function copyInviteCode(){
+  if(!pendingInviteCode) return;
+  try{
+    await navigator.clipboard.writeText(pendingInviteCode);
+    showSyncToast('📋 One-time invite copied');
+  }catch(error){
+    showSyncToast('Clipboard unavailable. Select and copy the invite code.');
+  }
 }
 
 // ══════════ PRESENCE TRACKING ══════════
 function startPresence(){
-  if(!householdId || householdId==='__local__') return;
+  if(!householdId || householdId==='__local__' || !currentUser) return;
   if(presenceChannel) presenceChannel.unsubscribe();
+  if(presenceHeartbeat) clearInterval(presenceHeartbeat);
 
   presenceChannel = sb.channel('presence_' + householdId, {
     config: { presence: { key: myMemberId } }
@@ -2108,10 +2240,10 @@ function startPresence(){
     })
     .subscribe(async (status) => {
       if(status === 'SUBSCRIBED'){
-        await presenceChannel.track({ name: null, lastSeen: Date.now() });
+        await presenceChannel.track({ name: getSignedInDisplayName(), lastSeen: Date.now() });
         // Heartbeat every 30s
-        setInterval(async () => {
-          await presenceChannel.track({ name: null, lastSeen: Date.now() });
+        presenceHeartbeat=setInterval(async () => {
+          await presenceChannel.track({ name: getSignedInDisplayName(), lastSeen: Date.now() });
         }, 30000);
       }
     });
@@ -2119,7 +2251,9 @@ function startPresence(){
 
 function stopPresence(){
   if(presenceChannel){ presenceChannel.unsubscribe(); presenceChannel = null; }
+  if(presenceHeartbeat){ clearInterval(presenceHeartbeat); presenceHeartbeat=null; }
   onlineMembers = {};
+  householdMembers = [];
   renderMembers();
 }
 
@@ -2128,7 +2262,7 @@ async function save(){
   // Always save locally first
   try{ localStorage.setItem('clearpath_v2', JSON.stringify(state)); }catch(e){}
   // Push to Supabase if in a household
-  if(!householdId) return;
+  if(!householdId) return true;
   setSyncStatus('syncing');
   try {
     const { error } = await sb.from('clearpath_data').upsert({
@@ -2139,15 +2273,17 @@ async function save(){
     if(error) throw error;
     setSyncStatus('online');
     updateLastSynced();
+    return true;
   } catch(err){
     console.warn('Sync error:', err.message);
     setSyncStatus('error');
+    return false;
   }
 }
 
 // ══════════ PULL from cloud ══════════
 async function pullFromCloud(){
-  if(!householdId) return;
+  if(!householdId) return null;
   setSyncStatus('syncing');
   try {
     const { data, error } = await sb
@@ -2170,12 +2306,15 @@ async function pullFromCloud(){
       if(currentTab==='transactions') renderBudgetPage();
       if(currentTab==='spending') recalcPayoff();
       renderGoals();
+      return true;
     }
     setSyncStatus('online');
     updateLastSynced();
+    return false;
   } catch(err){
     console.warn('Pull error:', err.message);
     setSyncStatus('error');
+    return null;
   }
 }
 
@@ -2234,80 +2373,171 @@ function showSyncToast(msg){
 
 // ══════════ HOUSEHOLD SETUP ══════════
 function showHouseholdScreen(){
+  updateAuthUI();
   document.getElementById('householdScreen').style.display = 'flex';
 }
 function hideHouseholdScreen(){
   document.getElementById('householdScreen').style.display = 'none';
 }
 
-async function joinHousehold(){
-  const code = document.getElementById('hsCodeInput').value.trim().toLowerCase().replace(/\s+/g,'-');
-  if(!code || code.length < 3){
-    document.getElementById('hsHint').innerHTML = '<span style="color:var(--red)">Please enter a code that\'s at least 3 characters.</span>';
-    return;
-  }
-  document.getElementById('hsHint').innerHTML = '⏳ Connecting...';
-  householdId = code;
-  localStorage.setItem('clearpath_household', householdId);
+async function connectToHousehold(id, role){
+  if(!id) throw new Error('The server did not return a household ID.');
+  householdId=String(id);
+  currentHouseholdRole=role||'member';
+  localStorage.setItem('clearpath_household',householdId);
   setSyncStatus('syncing');
 
-  try {
-    const { data } = await sb.from('clearpath_data').select('data').eq('household_id', householdId).single();
-    if(data && data.data){
-      Object.assign(state, data.data);
-      if(!state.goals) state.goals=[];
-      if(!state.transactions) state.transactions=[];
-      if(!state.categoryBudgets) state.categoryBudgets={};
-      if(!state.categoryRules) state.categoryRules={};
-      normalizePayoffStrategy();
-      syncPayoffMethodUI();
-      localStorage.setItem('clearpath_v2', JSON.stringify(state));
-      showSyncToast('✅ Joined household — data loaded!');
-    } else {
-      await save();
-      showSyncToast('✅ Household created!');
+  const loaded=await pullFromCloud();
+  if(loaded===null){
+    setHouseholdMessage('You were added to the household, but its budget could not be loaded. Check your connection and try again.');
+    return false;
+  }
+  if(!loaded){
+    const saved=await save();
+    if(!saved){
+      setHouseholdMessage('Household created, but the budget could not be synced. Check your connection and reopen the app to retry.');
+      return false;
     }
-  } catch(e){ await save(); }
+  }
 
+  await loadHouseholdMembers();
   subscribeToHousehold();
   hideHouseholdScreen();
-  setSyncStatus('online');
-  renderAll(); renderGoals();
+  renderAll();
+  renderGoals();
+  return true;
+}
+
+async function createHousehold(){
+  if(!currentUser){
+    setHouseholdMessage('Sign in with Google before creating a household.');
+    return;
+  }
+  setHouseholdMessage('Creating your secure household…');
+  try{
+    const {data,error}=await sb.rpc('create_clearpath_household');
+    if(error) throw error;
+    await connectToHousehold(data,'owner');
+  }catch(error){
+    setHouseholdMessage('Could not create household: '+error.message);
+  }
+}
+
+async function joinHousehold(){
+  if(!currentUser){
+    setHouseholdMessage('Sign in with Google before using an invite.');
+    return;
+  }
+  const code=document.getElementById('hsCodeInput').value.trim().replace(/\s+/g,'').toLowerCase();
+  if(!/^[a-f0-9]{32}$/.test(code)){
+    setHouseholdMessage('Enter the 32-character one-time invite code you received.');
+    return;
+  }
+  setHouseholdMessage('Checking invite and joining household…');
+  try{
+    const {data,error}=await sb.rpc('redeem_clearpath_household_invite',{
+      p_invite_code:code
+    });
+    if(error) throw error;
+    if(!data) throw new Error('The invite code is invalid, expired, or already used.');
+    const joined=await connectToHousehold(data,'member');
+    if(joined){
+      document.getElementById('hsCodeInput').value='';
+      showSyncToast('✅ Joined household successfully');
+    }
+  }catch(error){
+    setHouseholdMessage('Could not join household: '+error.message);
+  }
 }
 
 function skipHousehold(){
   localStorage.setItem('clearpath_household', '__local__');
   householdId = null;
+  householdMembers=[];
   hideHouseholdScreen();
   setSyncStatus('offline');
 }
 
-function leaveHousehold(){
-  if(!confirm('Unjoin this household?\n\nYour local data stays. You can rejoin anytime with the same code.')) return;
+async function leaveHousehold(){
+  if(!householdId||!currentUser) return;
+  if(!confirm('Leave this household?\n\nYour local data remains on this device. You will need a new invite to rejoin.')) return;
+  try{
+    const {error}=await sb.rpc('leave_clearpath_household',{
+      p_household_id:householdId
+    });
+    if(error) throw error;
+  }catch(error){
+    alert('Could not leave household: '+error.message);
+    return;
+  }
   if(syncChannel){ syncChannel.unsubscribe(); syncChannel = null; }
   stopPresence();
   householdId = null;
-  localStorage.removeItem('clearpath_household');
+  localStorage.setItem('clearpath_household','__local__');
   setSyncStatus('offline');
   closePanel();
-  // Reset hint text
-  document.getElementById('hsCodeInput').value = '';
-  document.getElementById('hsHint').innerHTML = 'Pick any short code — like <strong>johnson-home</strong> or <strong>smith-budget</strong>.<br>Your partner enters the same code to join.';
-  showHouseholdScreen();
+  showSyncToast('You left the household. Your local data remains available.');
 }
 
 // ══════════ STARTUP ══════════
-(async function init(){
-  const saved = localStorage.getItem('clearpath_household');
-  if(!saved){
+let resumingHousehold = false;
+
+async function resumeSavedHousehold(){
+  if(!currentUser||resumingHousehold) return;
+  const saved=localStorage.getItem('clearpath_household');
+  if(!saved||saved==='__local__') return;
+
+  resumingHousehold=true;
+  try{
+    const {data,error}=await sb.rpc('is_clearpath_household_member',{
+      p_household_id:saved
+    });
+    if(error) throw error;
+    if(!data){
+      householdId=null;
+      setSyncStatus('offline');
+      setHouseholdMessage('This Google account is not a member of the saved household. Create one or use a fresh invite code.');
+      showHouseholdScreen();
+      return;
+    }
+    const connected=await connectToHousehold(saved,'member');
+    if(!connected) showHouseholdScreen();
+  }catch(error){
+    setHouseholdMessage('Could not verify household membership: '+error.message);
     showHouseholdScreen();
-  } else if(saved === '__local__'){
-    setSyncStatus('offline');
-  } else {
-    householdId = saved;
-    setSyncStatus('syncing');
-    await pullFromCloud();
-    subscribeToHousehold();
+    setSyncStatus('error');
+  }finally{
+    resumingHousehold=false;
+  }
+}
+
+(async function init(){
+  try{
+    const {data,error}=await sb.auth.getSession();
+    if(error) throw error;
+    currentUser=data.session?.user||null;
+    myMemberId=currentUser?.id||null;
+    updateAuthUI();
+
+    const saved=localStorage.getItem('clearpath_household');
+    if(saved==='__local__'){
+      setSyncStatus('offline');
+      hideHouseholdScreen();
+    } else if(saved&&currentUser){
+      await resumeSavedHousehold();
+    } else if(saved&&!currentUser){
+      setHouseholdMessage('Sign in with the Google account that belongs to this household.');
+      showHouseholdScreen();
+    } else {
+      showHouseholdScreen();
+    }
+    if(!currentUser){
+      setSyncStatus('offline');
+    }
+  }catch(error){
+    setHouseholdMessage('Could not check Google sign-in: '+error.message);
+    showHouseholdScreen();
+    setSyncStatus('error');
   }
 })();
 
