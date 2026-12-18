@@ -561,6 +561,7 @@ select.form-input { cursor: pointer; }
 .method-tile-link { display: inline-block; margin-top: 10px; font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; }
 .method-tile-link:hover { text-decoration: underline; }
 .method-tile-tag { position: absolute; top: 14px; right: 14px; }
+.method-select-btn { margin-top: 12px; }
 
 /* ═══ EMPTY STATE ═══ */
 .empty {
@@ -584,6 +585,33 @@ select.form-input { cursor: pointer; }
   font-family: inherit;
 }
 .inline-add:hover { border-color: var(--accent); color: var(--accent); background: rgba(91,127,255,0.05); }
+
+.budget-month-controls {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; margin: 16px 16px 8px;
+}
+.budget-month-controls button {
+  width: 38px; height: 38px; border: 1px solid var(--border2); border-radius: 10px;
+  background: var(--card); color: var(--text); cursor: pointer; font: 700 16px/1 inherit;
+}
+.budget-month-controls input { max-width: 170px; text-align: center; }
+.transaction-toolbar {
+  display: flex; gap: 8px; padding: 0 16px 10px;
+}
+.transaction-toolbar .inline-add {
+  width: auto; flex: 1; margin: 0; padding: 10px;
+}
+.category-progress { height: 7px; border-radius: 999px; background: var(--bg3); overflow: hidden; }
+.category-progress-fill { height: 100%; border-radius: 999px; background: var(--accent); }
+.category-progress-fill.over { background: var(--red); }
+.category-budget-row { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.category-budget-row:last-child { border-bottom: 0; }
+.category-budget-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.category-budget-name { font-size: 13px; font-weight: 700; color: var(--text); }
+.category-budget-amount { font-size: 12px; color: var(--text2); white-space: nowrap; }
+.transaction-row { cursor: default; }
+.transaction-row .list-row-right { min-width: 92px; }
+.transaction-filter { margin: 0 16px 10px; }
 
 /* ═══ PROGRESS SETUP BAR ═══ */
 .setup-progress {
@@ -1056,6 +1084,7 @@ html, body { background: var(--bg); color: var(--text); }
       <div class="topbar-actions">
         <button class="quick-add-trigger" id="quickAddToggle" type="button" aria-expanded="false" aria-controls="quickAddMenu" onclick="toggleQuickAddMenu()">＋ Add</button>
         <div class="quick-add-menu" id="quickAddMenu" role="menu" hidden>
+          <button type="button" role="menuitem" onclick="closeQuickAddMenu();openTransactionModal()">🧾 Transaction</button>
           <button type="button" role="menuitem" onclick="closeQuickAddMenu();openIncomeModal()">💵 Income</button>
           <button type="button" role="menuitem" onclick="closeQuickAddMenu();openBillModal()">📄 Bill</button>
           <button type="button" role="menuitem" onclick="closeQuickAddMenu();openSubModal()">🔄 Subscription</button>
@@ -1311,12 +1340,13 @@ html, body { background: var(--bg); color: var(--text); }
           </div>
           <div class="form-group" style="margin-bottom:12px">
             <label class="form-label">Payoff Strategy</label>
-            <select class="form-input" id="strategySelect" onchange="recalcPayoff()">
+            <select class="form-input" id="strategySelect" onchange="selectMethod(this.value)">
               <option value="avalanche">Avalanche — Highest APR First</option>
               <option value="snowball">Snowball — Lowest Balance First</option>
               <option value="equal">Equal Distribution</option>
             </select>
           </div>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="switchTab('more');showMethodsPage()">Review payoff methods</button>
           <div style="font-size:12px;color:var(--text3);padding:10px 0 2px">
             Available for extra payments: <strong class="green" id="availExtra">$0</strong>
           </div>
@@ -1351,6 +1381,47 @@ html, body { background: var(--bg); color: var(--text); }
 
     <!-- TRANSACTIONS (BUDGET) PAGE -->
     <div id="page-transactions" class="page">
+      <div class="budget-month-controls">
+        <button type="button" onclick="changeBudgetMonth(-1)" aria-label="Previous month">‹</button>
+        <input type="month" class="form-input" id="budgetMonthInput" onchange="setBudgetMonth(this.value)">
+        <button type="button" onclick="changeBudgetMonth(1)" aria-label="Next month">›</button>
+      </div>
+
+      <div class="stat-strip">
+        <div class="stat-box">
+          <div class="stat-box-label">Available to Spend</div>
+          <div class="stat-box-value green" id="budgetAvailable">$0</div>
+          <div class="stat-box-sub muted" id="budgetAvailableSub">income minus this month's plan</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-label">Spent This Month</div>
+          <div class="stat-box-value red" id="budgetSpent">$0</div>
+          <div class="stat-box-sub muted" id="budgetRemaining">after category purchases</div>
+        </div>
+      </div>
+
+      <div class="section-label" style="display:flex;justify-content:space-between;align-items:center;padding-right:20px;">
+        CATEGORY PLAN
+        <span style="color:var(--accent);font-size:12px;font-weight:600;cursor:pointer" onclick="openBudgetModal()">Edit Plan</span>
+      </div>
+      <div class="list-card" id="categoryBudgetList">
+        <div class="empty"><div class="e-icon">🎯</div><strong>No category limits yet</strong>Set a plan to track spending.</div>
+      </div>
+
+      <div class="section-label" style="display:flex;justify-content:space-between;align-items:center;padding-right:20px;">
+        TRANSACTIONS
+        <span style="color:var(--accent);font-size:12px;font-weight:600;cursor:pointer" onclick="openTransactionModal()">＋ Add</span>
+      </div>
+      <input type="search" class="form-input transaction-filter" id="transactionSearch" placeholder="Search merchant or category" oninput="renderTransactions()">
+      <div class="transaction-toolbar">
+        <button type="button" class="inline-add" onclick="openTransactionModal()">＋ Transaction</button>
+        <button type="button" class="inline-add" onclick="openCSVImport()">⬆️ Import CSV</button>
+        <input type="file" id="csvFileInput" accept=".csv,text/csv" hidden onchange="importCSV(event)">
+      </div>
+      <div class="list-card" id="transactionList">
+        <div class="empty"><div class="e-icon">🧾</div><strong>No transactions yet</strong>Add purchases or import a CSV.</div>
+      </div>
+
       <div class="stat-strip">
         <div class="stat-box">
           <div class="stat-box-label">Monthly Income</div>
@@ -1431,26 +1502,30 @@ html, body { background: var(--bg); color: var(--text); }
         <div class="section-label" style="display:flex;justify-content:space-between;align-items:center;padding-right:20px">
           PAYOFF METHODS <span style="color:var(--accent);font-size:12px;cursor:pointer" onclick="hideMethodsPage()">‹ Back</span>
         </div>
+        <div id="currentPayoffMethod" class="list-card" style="padding:14px 18px;font-size:13px;color:var(--text2)" aria-live="polite"></div>
 
-        <div class="method-tile selected" id="mAvalanche" onclick="selectMethod('avalanche')">
+        <div class="method-tile" id="mAvalanche">
           <div class="method-tile-tag"><span class="pill pill-green">Most $ Saved</span></div>
           <div class="method-tile-title">⛰️ Debt Avalanche</div>
           <div class="method-tile-desc">Pay minimums on all debts, then throw every extra dollar at the <strong style="color:var(--text)">highest APR</strong> first. Mathematically optimal — saves the most interest over time.</div>
           <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap"><span class="pill pill-red">Best: Interest savings</span><span class="pill pill-gray">Needs discipline</span></div>
+          <button type="button" class="btn btn-primary btn-sm method-select-btn" data-payoff-method="avalanche" data-label="Use Avalanche" onclick="selectMethod('avalanche')">Use Avalanche</button>
           <a href="https://www.investopedia.com/terms/d/debt-avalanche.asp" target="_blank" class="method-tile-link">Learn more at Investopedia →</a>
         </div>
 
-        <div class="method-tile" id="mSnowball" onclick="selectMethod('snowball')">
+        <div class="method-tile" id="mSnowball">
           <div class="method-tile-tag"><span class="pill pill-green">Most Motivating</span></div>
           <div class="method-tile-title">❄️ Debt Snowball</div>
           <div class="method-tile-desc">Target the <strong style="color:var(--text)">lowest balance</strong> first. Each payoff creates momentum. Made famous by Dave Ramsey.</div>
           <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap"><span class="pill pill-blue">Best: Quick wins</span><span class="pill pill-gray">Costs slightly more</span></div>
+          <button type="button" class="btn btn-primary btn-sm method-select-btn" data-payoff-method="snowball" data-label="Use Snowball" onclick="selectMethod('snowball')">Use Snowball</button>
           <a href="https://www.investopedia.com/terms/d/debt-snowball.asp" target="_blank" class="method-tile-link">Learn more at Investopedia →</a>
         </div>
 
         <div class="method-tile" id="mEqual">
           <div class="method-tile-title">⚖️ Equal Distribution</div>
           <div class="method-tile-desc">Split extra payments equally across all debts. Balanced approach, reduces all balances simultaneously.</div>
+          <button type="button" class="btn btn-primary btn-sm method-select-btn" data-payoff-method="equal" data-label="Use Equal Distribution" onclick="selectMethod('equal')">Use Equal Distribution</button>
           <a href="https://www.consumerfinance.gov/ask-cfpb/what-is-debt-consolidation-en-1504/" target="_blank" class="method-tile-link">CFPB Debt Guide →</a>
         </div>
 
@@ -1807,6 +1882,64 @@ html, body { background: var(--bg); color: var(--text); }
   </div>
 </div>
 
+<!-- Add / Edit Transaction -->
+<div class="modal-overlay" id="transactionModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title-bar">
+      <div class="modal-title" id="transactionModalTitle">Add Transaction</div>
+      <button class="modal-close-btn" onclick="closeModal('transactionModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row2">
+        <div class="form-group"><label class="form-label">Date</label><input type="date" class="form-input" id="txDate"></div>
+        <div class="form-group"><label class="form-label">Amount ($)</label><input type="number" class="form-input" id="txAmount" placeholder="e.g. 42.50" step="0.01" min="0"></div>
+      </div>
+      <div class="form-row2">
+        <div class="form-group"><label class="form-label">Type</label>
+          <select class="form-input" id="txType" onchange="toggleTransferAccount()">
+            <option value="expense">Expense</option>
+            <option value="income">Income</option>
+            <option value="transfer">Transfer</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Account</label><select class="form-input" id="txAccount"></select></div>
+      </div>
+      <div class="form-group" id="txToAccountGroup" style="display:none"><label class="form-label">To Account</label><select class="form-input" id="txToAccount"></select></div>
+      <div class="form-group"><label class="form-label">Merchant or Description</label><input type="text" class="form-input" id="txMerchant" placeholder="e.g. Grocery Store"></div>
+      <div class="form-group"><label class="form-label">Category</label>
+        <select class="form-input" id="txCategory">
+          <option>Groceries</option><option>Dining</option><option>Housing</option><option>Utilities</option>
+          <option>Transportation</option><option>Health</option><option>Insurance</option>
+          <option>Entertainment</option><option>Shopping</option><option>Education</option>
+          <option>Debt</option><option>Subscriptions</option><option>Income</option><option>Other</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Notes</label><input type="text" class="form-input" id="txNotes" placeholder="optional"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('transactionModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveTransaction()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Monthly Category Budget -->
+<div class="modal-overlay" id="budgetModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title-bar">
+      <div class="modal-title">Monthly Category Plan</div>
+      <button class="modal-close-btn" onclick="closeModal('budgetModal')">✕</button>
+    </div>
+    <div class="modal-body" id="budgetModalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('budgetModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveBudgetLimits()">Save Plan</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="importModal">
   <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
     <div class="modal-handle"></div>
@@ -1855,8 +1988,24 @@ async function signInWithGoogle() {
 }
 
 // ══════════ STATE ══════════
-const state = { debts:[], accounts:[], incomes:[], bills:[], subscriptions:[], goals:[] };
-try { const s = localStorage.getItem('clearpath_v2'); if(s) { const p=JSON.parse(s); Object.assign(state,p); if(!state.goals)state.goals=[]; } } catch(e){}
+const state = {
+  debts:[], accounts:[], incomes:[], bills:[], subscriptions:[], goals:[],
+  transactions:[], categoryBudgets:{}, categoryRules:{}, payoffStrategy:'avalanche'
+};
+try {
+  const s = localStorage.getItem('clearpath_v2');
+  if(s){
+    const p=JSON.parse(s);
+    Object.assign(state,p);
+    if(!state.goals) state.goals=[];
+    if(!state.transactions) state.transactions=[];
+    if(!state.categoryBudgets) state.categoryBudgets={};
+    if(!state.categoryRules) state.categoryRules={};
+  }
+} catch(e){}
+if(!['avalanche','snowball','equal'].includes(state.payoffStrategy)){
+  state.payoffStrategy='avalanche';
+}
 
 let householdId = localStorage.getItem('clearpath_household') || null;
 let syncChannel = null;
@@ -2010,6 +2159,11 @@ async function pullFromCloud(){
     if(data && data.data){
       Object.assign(state, data.data);
       if(!state.goals) state.goals=[];
+      if(!state.transactions) state.transactions=[];
+      if(!state.categoryBudgets) state.categoryBudgets={};
+      if(!state.categoryRules) state.categoryRules={};
+      normalizePayoffStrategy();
+      syncPayoffMethodUI();
       localStorage.setItem('clearpath_v2', JSON.stringify(state));
       renderAll();
       if(currentTab==='recurring') renderRecurringPage();
@@ -2040,6 +2194,11 @@ function subscribeToHousehold(){
       if(payload.new && payload.new.data){
         Object.assign(state, payload.new.data);
         if(!state.goals) state.goals=[];
+        if(!state.transactions) state.transactions=[];
+        if(!state.categoryBudgets) state.categoryBudgets={};
+        if(!state.categoryRules) state.categoryRules={};
+        normalizePayoffStrategy();
+        syncPayoffMethodUI();
         localStorage.setItem('clearpath_v2', JSON.stringify(state));
         renderAll();
         if(currentTab==='recurring') renderRecurringPage();
@@ -2097,6 +2256,11 @@ async function joinHousehold(){
     if(data && data.data){
       Object.assign(state, data.data);
       if(!state.goals) state.goals=[];
+      if(!state.transactions) state.transactions=[];
+      if(!state.categoryBudgets) state.categoryBudgets={};
+      if(!state.categoryRules) state.categoryRules={};
+      normalizePayoffStrategy();
+      syncPayoffMethodUI();
       localStorage.setItem('clearpath_v2', JSON.stringify(state));
       showSyncToast('✅ Joined household — data loaded!');
     } else {
@@ -2576,6 +2740,347 @@ function renderBudgetPage(){
         </div>
       </div>`).join('');
   }
+
+  renderCategoryBudgets();
+  renderTransactions();
+}
+
+const CATEGORY_OPTIONS = [
+  'Groceries','Dining','Housing','Utilities','Transportation','Health','Insurance',
+  'Entertainment','Shopping','Education','Debt','Subscriptions','Income','Other'
+];
+
+let budgetMonth = new Date().toISOString().slice(0,7);
+let editingTransactionIndex = -1;
+
+function monthLabel(monthKey){
+  const [year,month] = monthKey.split('-').map(Number);
+  return new Date(year, month-1, 1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
+}
+
+function setBudgetMonth(value){
+  if(!value) return;
+  budgetMonth = value;
+  document.getElementByById('budgetMonthInput').value = budgetMonth;
+  renderCategoryBudgets();
+  renderTransactions();
+  updateBudgetSummary();
+}
+
+function changeBudgetMonth(delta){
+  const [year,month] = budgetMonth.split('-').map(Number);
+  const date = new Date(year, month-1+delta, 1);
+  setBudgetMonth(date.toISOString().slice(0,7));
+}
+
+function getBudgetLimits(){
+  if(!state.categoryBudgets[budgetMonth]) state.categoryBudgets[budgetMonth]={};
+  return state.categoryBudgets[budgetMonth];
+}
+
+function updateBudgetSummary(){
+  const monthLimits = getBudgetLimits();
+  const limitTotal = Object.values(monthLimits).reduce((sum,amount)=>sum+Number(amount||0),0);
+  const spent = state.transactions
+    .filter(tx=>tx.type==='expense' && tx.date && tx.date.startsWith(budgetMonth))
+    .reduce((sum,tx)=>sum+Number(tx.amount||0),0);
+  const t = totals();
+  const available = t.monthlyIncome - t.totalObligations - limitTotal;
+
+  document.getElementById('budgetAvailable').textContent = fmtDec(available);
+  document.getElementById('budgetAvailable').style.color = available>=0?'var(--green)':'var(--red)';
+  document.getElementById('budgetAvailableSub').textContent = limitTotal>0?'after obligations and category plan':'set category limits to complete the plan';
+  document.getElementById('budgetSpent').textContent = fmtDec(spent);
+  document.getElementById('budgetRemaining').textContent = limitTotal>0
+    ? `${fmtDec(Math.max(0,limitTotal-spent))} remaining across the plan`
+    : 'after category purchases';
+}
+
+function renderCategoryBudgets(){
+  const el = document.getElementById('categoryBudgetList');
+  if(!el) return;
+  const limits = getBudgetLimits();
+  const categories = Object.keys(limits).length
+    ? Object.keys(limits).sort()
+    : CATEGORY_OPTIONS.filter(category=>category==='Groceries'||category==='Dining'||category==='Housing'||category==='Transportation');
+
+  const spentByCategory = {};
+  state.transactions
+    .filter(tx=>tx.type==='expense' && tx.date && tx.date.startsWith(budgetMonth))
+    .forEach(tx=>{ spentByCategory[tx.category]=(spentByCategory[tx.category]||0)+Number(tx.amount||0); });
+
+  if(!Object.keys(limits).length){
+    el.innerHTML = `<div class="empty"><div class="e-icon">🎯</div><strong>No category limits for ${monthLabel(budgetMonth)}</strong>Set a plan to track spending.</div>`;
+  } else {
+    el.innerHTML = categories.map(category=>{
+      const limit = Number(limits[category]||0);
+      if(limit<=0) return '';
+      const spent = spentByCategory[category]||0;
+      const pct = limit>0 ? Math.min(100,(spent/limit)*100) : 0;
+      const remaining = limit-spent;
+      return `<div class="category-budget-row">
+        <div class="category-budget-top">
+          <div class="category-budget-name">${category}</div>
+          <div class="category-budget-amount">${fmtDec(spent)} / ${fmtDec(limit)} <span style="color:${remaining<0?'var(--red)':'var(--text3)'}">· ${remaining>=0?fmtDec(remaining)+' left':fmtDec(Math.abs(remaining))+' over'}</span></div>
+        </div>
+        <div class="category-progress"><div class="category-progress-fill ${spent>limit?'over':''}" style="width:${pct.toFixed(1)}%"></div></div>
+      </div>`;
+    }).join('');
+  }
+  updateBudgetSummary();
+}
+
+function openBudgetModal(){
+  const limits = getBudgetLimits();
+  const categories = [...new Set([...CATEGORY_OPTIONS,...Object.keys(limits)])];
+  document.getElementById('budgetModalBody').innerHTML = `
+    <div style="font-size:12px;color:var(--text3);margin-bottom:14px">${monthLabel(budgetMonth)}</div>
+    ${categories.map(category=>`
+      <div class="form-group">
+        <label class="form-label">${category}</label>
+        <input type="number" class="form-input budget-limit-input" data-category="${category}" value="${Number(limits[category]||0)||''}" min="0" step="0.01" placeholder="0">
+      </div>
+    `).join('')}`;
+  openModal('budgetModal');
+}
+
+function saveBudgetLimits(){
+  const limits = {};
+  document.querySelectorAll('.budget-limit-input').forEach(input=>{
+    const amount = Number(input.value||0);
+    if(amount>0) limits[input.dataset.category]=amount;
+  });
+  state.categoryBudgets[budgetMonth]=limits;
+  save();
+  closeModal('budgetModal');
+  renderCategoryBudgets();
+  renderTransactions();
+  showFormToast('Monthly plan saved');
+}
+
+function populateTransactionAccounts(){
+  const options = state.accounts.map((account,i)=>`<option value="${i}">${account.name}</option>`).join('');
+  document.getElementById('txAccount').innerHTML = options || '<option value="">Add an account first</option>';
+  document.getElementById('txToAccount').innerHTML = options || '<option value="">Add an account first</option>';
+}
+
+function toggleTransferAccount(){
+  document.getElementById('txToAccountGroup').style.display =
+    document.getElementById('txType').value==='transfer'?'block':'none';
+}
+
+function openTransactionModal(index=-1){
+  editingTransactionIndex = index;
+  populateTransactionAccounts();
+  document.getElementById('transactionModalTitle').textContent = index>=0?'Edit Transaction':'Add Transaction';
+  const tx = index>=0?state.transactions[index]:null;
+  document.getElementById('txDate').value = tx?.date || new Date().toISOString().slice(0,10);
+  document.getElementById('txAmount').value = tx?.amount || '';
+  document.getElementById('txType').value = tx?.type || 'expense';
+  document.getElementById('txAccount').value = tx?.accountIndex ?? (state.accounts.length?0:'');
+  document.getElementById('txToAccount').value = tx?.toAccountIndex ?? (state.accounts.length>1?1:'');
+  document.getElementById('txMerchant').value = tx?.merchant || '';
+  document.getElementById('txCategory').value = tx?.category || 'Other';
+  document.getElementById('txNotes').value = tx?.notes || '';
+  toggleTransferAccount();
+  openModal('transactionModal');
+}
+
+function saveTransaction(){
+  const wasEditing = editingTransactionIndex>=0;
+  const date = document.getElementById('txDate').value;
+  const amount = Number(document.getElementById('txAmount').value);
+  const merchant = document.getElementById('txMerchant').value.trim();
+  if(!date || !Number.isFinite(amount) || amount<=0){
+    alert('Enter a valid date and amount.');
+    return;
+  }
+  if(state.accounts.length===0){
+    alert('Add an account before recording a transaction.');
+    return;
+  }
+
+  const type = document.getElementById('txType').value;
+  const accountIndex = Number(document.getElementById('txAccount').value);
+  const toAccountIndex = Number(document.getElementById('txToAccount').value);
+  if(type==='transfer' && accountIndex===toAccountIndex){
+    alert('Choose two different accounts for a transfer.');
+    return;
+  }
+
+  const category = type==='income'?'Income':(type==='transfer'?'Transfer':document.getElementById('txCategory').value);
+  const tx = {
+    id: editingTransactionIndex>=0?(state.transactions[editingTransactionIndex].id||String(Date.now())):String(Date.now()),
+    date,
+    amount,
+    type,
+    accountIndex,
+    toAccountIndex:type==='transfer'?toAccountIndex:null,
+    merchant,
+    category,
+    notes:document.getElementById('txNotes').value.trim()
+  };
+
+  if(merchant && tx.category!=='Transfer'){
+    state.categoryRules[merchant.toLowerCase().trim()]=category;
+  }
+
+  if(editingTransactionIndex>=0) state.transactions[editingTransactionIndex]=tx;
+  else state.transactions.push(tx);
+  editingTransactionIndex=-1;
+  state.transactions.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+
+  save();
+  closeModal('transactionModal');
+  if(budgetMonth!==date.slice(0,7)) setBudgetMonth(date.slice(0,7));
+  else renderCategoryBudgets();
+  renderTransactions();
+  renderAll();
+  showFormToast(wasEditing?'Transaction updated':'Transaction saved');
+}
+
+function removeTransaction(index){
+  if(!confirm('Delete this transaction?')) return;
+  state.transactions.splice(index,1);
+  save();
+  renderCategoryBudgets();
+  renderTransactions();
+  renderAll();
+  showFormToast('Transaction deleted');
+}
+
+function renderTransactions(){
+  const el = document.getElementById('transactionList');
+  if(!el) return;
+  const search = (document.getElementById('transactionSearch')?.value||'').toLowerCase();
+  const transactions = state.transactions
+    .filter(tx=>tx.date && tx.date.startsWith(budgetMonth))
+    .filter(tx=>{
+      if(!search) return true;
+      return [tx.merchant,tx.category,tx.notes,tx.type]
+        .some(value=>String(value||'').toLowerCase().includes(search));
+    });
+
+  if(!transactions.length){
+    el.innerHTML = `<div class="empty"><div class="e-icon">🧾</div><strong>No transactions for ${monthLabel(budgetMonth)}</strong>Add purchases or import a CSV.</div>`;
+    return;
+  }
+
+  el.innerHTML = transactions.map(tx=>{
+    const index = state.transactions.indexOf(tx);
+    const account = state.accounts[tx.accountIndex];
+    const accountName = account?.name || 'Account';
+    const icon = tx.type==='income'?'💵':tx.type==='transfer'?'↔️':'🧾';
+    const amountColor = tx.type==='income'?'var(--green)':tx.type==='transfer'?'var(--accent)':'var(--red)';
+    const prefix = tx.type==='income'?'+':(tx.type==='transfer'?'':'−');
+    return `<div class="list-row transaction-row">
+      <div class="list-row-left">
+        <div class="list-row-icon">${icon}</div>
+        <div>
+          <div class="list-row-name">${tx.merchant || tx.category}</div>
+          <div class="list-row-sub">${tx.category} · ${accountName} · ${new Date(tx.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}</div>
+        </div>
+      </div>
+      <div class="list-row-right" style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+        <div class="list-row-amt" style="color:${amountColor}">${prefix}${fmtDec(tx.amount)}</div>
+        <div style="display:flex;gap:4px">
+          <button class="btn btn-ghost btn-sm" onclick="openTransactionModal(${index})">✏️</button>
+          <button class="btn btn-danger" onclick="removeTransaction(${index})">✕</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openCSVImport(){
+  document.getElementById('csvFileInput').click();
+}
+
+function parseCSV(text){
+  const rows=[];
+  let row=[], field='', quoted=false;
+  for(let i=0;i<text.length;i++){
+    const char=text[i];
+    if(char==='\"'){
+      if(quoted && text[i+1]==='\"'){ field+='\"'; i++; }
+      else quoted=!quoted;
+    } else if(char===',' && !quoted){
+      row.push(field.trim()); field='';
+    } else if((char==='\\n'||char==='\\r') && !quoted){
+      if(char==='\\r'&&text[i+1]==='\\n') i++;
+      row.push(field.trim());
+      if(row.some(value=>value!=='')) rows.push(row);
+      row=[]; field='';
+    } else field+=char;
+  }
+  row.push(field.trim());
+  if(row.some(value=>value!=='')) rows.push(row);
+  return rows;
+}
+
+function importCSV(event){
+  const file=event.target.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const rows=parseCSV(String(reader.result));
+      if(rows.length<2) throw new Error('The CSV does not contain transaction rows.');
+      const headers=rows.shift().map(header=>header.toLowerCase().trim());
+      const find=(names)=>headers.findIndex(header=>names.some(name=>header===name||header.includes(name)));
+      const dateIndex=find(['date','posted','transaction date']);
+      const amountIndex=find(['amount','debit','transaction amount']);
+      const descriptionIndex=find(['description','merchant','name','memo','details']);
+      const categoryIndex=find(['category','type']);
+      if(dateIndex<0 || amountIndex<0) throw new Error('CSV needs date and amount columns.');
+
+      let imported=0;
+      rows.forEach(columns=>{
+        let rawDate=columns[dateIndex]||'';
+        let date='';
+        const parsedDate=new Date(rawDate);
+        if(!isNaN(parsedDate)) date=parsedDate.toISOString().slice(0,10);
+        const amount=Math.abs(Number(String(columns[amountIndex]||'').replace(/[$,\s]/g,'')));
+        if(!date || !amount) return;
+
+        const merchant=columns[descriptionIndex>=0?descriptionIndex:0]||'Imported transaction';
+        const rawCategory=categoryIndex>=0?(columns[categoryIndex]||''):'';
+        const ruleCategory=state.categoryRules[merchant.toLowerCase().trim()];
+        let category=ruleCategory||rawCategory;
+        if(!CATEGORY_OPTIONS.includes(category)){
+          const lower=merchant.toLower();
+          if(/grocery|market|whole foods|trader joe/.test(lower)) category='Groceries';
+          else if(/restaurant|cafe|coffee|pizza|burger/.test(lower)) category='Dining';
+          else if(/uber|lyft|gas|fuel|parking|transit/.test(lower)) category='Transportation';
+          else if(/netflix|spotify|hulu|subscription/.test(lower)) category='Subscriptions';
+          else category='Other';
+        }
+        state.categoryRules[merchant.toLowerCase().trim()]=category;
+        state.transactions.push({
+          id:`csv-${Date.now()}-${imported}`,
+          date,
+          amount,
+          type:'expense',
+          accountIndex:0,
+          toAccountIndex:null,
+          merchant,
+          category,
+          notes:'Imported from CSV'
+        });
+        imported++;
+      });
+      if(!imported) throw new Error('No valid dated transactions were found.');
+      state.transactions.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+      save();
+      setBudgetMonth(String(state.transactions[0]?.date||new Date()).slice(0,7));
+      renderAll();
+      showFormToast(`${imported} transaction${imported===1?'':'s'} imported`);
+    }catch(error){
+      alert('CSV import failed: '+error.message);
+    }
+    event.target.value='';
+  };
+  reader.readAsText(file);
 }
 
 // ══════════ PAYOFF CALCULATION (FIXED) ══════════
@@ -2710,10 +3215,46 @@ function renderTimeline(balsIn, mins, aprs, extra, strategy, startTotal){
 }
 
 // ══════════ METHOD SELECTION ══════════
-function selectMethod(m){
-  document.querySelectorAll('.method-tile').forEach(c=>c.classList.remove('selected'));
-  document.getElementById('m'+m.charAt(0).toUpperCase()+m.slice(1))?.classList.add('selected');
-  if(document.getElementById('strategySelect')){document.getElementById('strategySelect').value=m;recalcPayoff();}
+const payoffMethodNames = {
+  avalanche:'Debt Avalanche',
+  snowball:'Debt Snowball',
+  equal:'Equal Distribution'
+};
+
+function normalizePayoffStrategy(){
+  if(!Object.prototype.hasOwnProperty.call(payoffMethodNames,state.payoffStrategy)){
+    state.payoffStrategy='avalanche';
+  }
+}
+
+function syncPayoffMethodUI(){
+  normalizePayoffStrategy();
+  const strategy = state.payoffStrategy;
+  const selector = document.getElementById('strategySelect');
+  if(selector) selector.value=strategy;
+
+  Object.keys(payoffMethodNames).forEach(method=>{
+    const tile=document.getElementById('m'+method.charAt(0).toUpperCase()+method.slice(1));
+    if(!tile) return;
+    const selected=method===strategy;
+    tile.classList.toggle('selected',selected);
+    const button=tile.querySelector('[data-payoff-method]');
+    if(button){
+      button.textContent=selected?'Using this method':button.dataset.label;
+      button.setAttribute('aria-pressed',String(selected));
+    }
+  });
+
+  const current=document.getElementById('currentPayoffMethod');
+  if(current) current.textContent='Currently using: '+payoffMethodNames[strategy]+'. Choose another method to update your payoff plan.';
+}
+
+function selectMethod(method){
+  if(!Object.prototype.hasOwnProperty.call(payoffMethodNames,method)) return;
+  state.payoffStrategy=method;
+  syncPayoffMethodUI();
+  recalcPayoff();
+  save();
 }
 
 // ══════════ CRUD — Debt ══════════
@@ -2906,8 +3447,8 @@ function importData(event){
       const parsed = JSON.parse(e.target.result);
       // Support both raw state and wrapped {version, data} format
       const incoming = parsed.data || parsed;
-      const required = ['debts','accounts','incomes','bills','subscriptions'];
-      const valid = required.some(k => Array.isArray(incoming[k]));
+      const arrayFields = ['debts','accounts','incomes','bills','subscriptions','transactions','goals'];
+      const valid = arrayFields.some(k => Array.isArray(incoming[k]));
       if(!valid) throw new Error('Unrecognized file format.');
 
       const confirmMsg = [
@@ -2919,6 +3460,7 @@ function importData(event){
         `  • ${(incoming.incomes||[]).length} income sources`,
         `  • ${(incoming.bills||[]).length} bills`,
         `  • ${(incoming.subscriptions||[]).length} subscriptions`,
+        `  • ${(incoming.transactions||[]).length} transactions`,
         '',
         'Continue?'
       ].join('\n');
@@ -2929,7 +3471,16 @@ function importData(event){
         return;
       }
 
-      required.forEach(k => { if(Array.isArray(incoming[k])) state[k] = incoming[k]; });
+      arrayFields.forEach(k => { if(Array.isArray(incoming[k])) state[k] = incoming[k]; });
+      ['categoryBudgets','categoryRules'].forEach(k => {
+        state[k] = incoming[k] && typeof incoming[k]==='object' && !Array.isArray(incoming[k])
+          ? incoming[k]
+          : {};
+      });
+      state.payoffStrategy = ['avalanche','snowball','equal'].includes(incoming.payoffStrategy)
+        ? incoming.payoffStrategy
+        : 'avalanche';
+      syncPayoffMethodUI();
       save();
       renderAll();
       if(currentTab==='recurring') renderRecurringPage();
@@ -3373,6 +3924,9 @@ updateButton.addEventListener('click', () => {
   }
 });
 // ══════════ INIT ══════════
+const monthInput = document.getElementById('budgetMonthInput');
+if(monthInput) monthInput.value = budgetMonth;
+syncPayoffMethodUI();
 renderAll();
 renderCalendar();
 renderGoals();
