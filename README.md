@@ -3,6 +3,9 @@ capture finances and credit cards
 https://abutlertheconsult-gatekpr.github.io/Budget/
 VS Code Git practice exercise.
 
+ClearPath supports light and dark appearance modes. The selection is saved per
+browser/device from the Settings panel.
+
 ## Google sign-in and household invites
 
 Household sync uses Supabase Auth and one-time invite codes. Each family member

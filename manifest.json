@@ -5,8 +5,8 @@
   "start_url": "/Budget/index.html",
   "scope": "/Budget/",
   "display": "standalone",
-  "background_color": "#111318",
-  "theme_color": "#111318",
+  "background_color": "#F5F6F8",
+  "theme_color": "#F5F6F8",
   "orientation": "portrait-primary",
   "categories": ["finance", "productivity"],
   "icons": [

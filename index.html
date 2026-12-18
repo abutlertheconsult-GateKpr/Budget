@@ -8,13 +8,14 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ClearPath">
 <meta name="application-name" content="ClearPath">
-<meta name="theme-color" content="#111318">
+<meta name="theme-color" content="#F5F6F8">
 <meta name="description" content="Debt payoff planner — track debts, bills, savings goals and build your path to financial freedom.">
 
 <title>ClearPath — Debt Payoff</title>
 
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
+<script>document.documentElement.dataset.theme = localStorage.getItem('clearpath_theme') === 'dark' ? 'dark' : 'light';</script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -769,6 +770,57 @@ select.form-input { cursor: pointer; }
   --orange: #C77B16;
   --orange2: #FEF3C7;
   --purple: #8B5CF6;
+  --surface: #FFFFFF;
+  --surface-raised: #FFFFFF;
+  --surface-soft: #F9FAFB;
+  --surface-hover: #F3F4F6;
+  --accent-soft: #EFF6FF;
+  --positive-bg: #ECFDF5;
+  --positive-border: #A7F3D0;
+  --positive-text: #047857;
+  --field-label: #374151;
+  --field-border: #D1D5DB;
+  --budget-track: #E5E7EB;
+  --tab-surface: rgba(255,255,255,.96);
+  --modal-overlay: rgba(17,24,39,.45);
+  --menu-shadow: 0 14px 40px rgba(17,24,39,.16);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111318;
+  --bg2: #1A1D24;
+  --bg3: #222630;
+  --card: #1E2128;
+  --card2: #252930;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #F4F6FA;
+  --text2: rgba(255,255,255,0.68);
+  --text3: rgba(255,255,255,0.45);
+  --accent: #7B9BFF;
+  --accent2: #9AB0FF;
+  --green: #4CC98A;
+  --green2: #2D7A54;
+  --red: #FF7373;
+  --red2: #7A2D2D;
+  --orange: #FFB547;
+  --orange2: #7A5520;
+  --purple: #B98AF9;
+  --surface: #1A1D24;
+  --surface-raised: #222630;
+  --surface-soft: #252930;
+  --surface-hover: #2B303B;
+  --accent-soft: rgba(91,127,255,.16);
+  --positive-bg: rgba(76,201,138,.14);
+  --positive-border: rgba(76,201,138,.3);
+  --positive-text: #70D9A5;
+  --field-label: #D1D5DB;
+  --field-border: #3B414D;
+  --budget-track: #303642;
+  --tab-surface: rgba(26,29,36,.96);
+  --modal-overlay: rgba(0,0,0,.62);
+  --menu-shadow: 0 14px 40px rgba(0,0,0,.42);
 }
 
 html, body { background: var(--bg); color: var(--text); }
@@ -781,13 +833,14 @@ html, body { background: var(--bg); color: var(--text); }
 .topbar {
   height: auto;
   min-height: 76px;
+  gap: 16px;
   padding: 14px 20px;
   background: var(--bg);
 }
 .topbar-greeting { margin-right: auto; }
 .topbar-greeting-title { font-size: 19px; line-height: 1.25; font-weight: 700; color: var(--text); }
 .topbar-greeting-sub { font-size: 12px; color: var(--text2); }
-.topbar-date { position: static; transform: none; margin-left: auto; font-size: 13px; color: var(--text2); }
+.topbar-date { position: static; transform: none; margin-left: auto; margin-right: 8px; flex-shrink: 0; font-size: 13px; color: var(--text2); white-space: nowrap; }
 .scroll-area { padding: 0 0 24px; }
 .page.active { min-width: 0; }
 .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -805,7 +858,7 @@ html, body { background: var(--bg); color: var(--text); }
 .setup-card, .method-tile { margin-bottom: 16px; }
 .section-label { color: var(--text2); padding-top: 18px; }
 .hero-amount, .stat-box-value { color: var(--text); }
-.hero-badge, .pill-green { background: #ECFDF5; border-color: #A7F3D0; color: #047857; }
+.hero-badge, .pill-green { background: var(--positive-bg); border-color: var(--positive-border); color: var(--positive-text); }
 .hero-chart { background: linear-gradient(180deg, rgba(37,99,235,.12), rgba(37,99,235,.02)); }
 .hero-footer { border-color: var(--border); }
 .dashboard-progress-card {
@@ -820,13 +873,13 @@ html, body { background: var(--bg); color: var(--text); }
 .progress-card-sub { margin-top: 3px; color: var(--text2); font-size: 12px; }
 .progress-link {
   flex-shrink: 0; padding: 7px 11px; border: 0; border-radius: 999px;
-  background: #EFF6FF; color: var(--accent); font-family: inherit;
+  background: var(--accent-soft); color: var(--accent); font-family: inherit;
   font-size: 11px; font-weight: 600; cursor: pointer;
 }
 .upcoming-link {
   display: inline-flex; align-items: center; justify-content: center;
   margin: 0 0 16px; padding: 8px 14px; border: 0; border-radius: 999px;
-  background: #EFF6FF; color: var(--accent); font: inherit;
+  background: var(--accent-soft); color: var(--accent); font: inherit;
   font-size: 12px; font-weight: 600; cursor: pointer;
 }
 .dashboard-progress-card .budget-bar-wrap { margin: 18px 0 0; padding: 0; }
@@ -844,8 +897,8 @@ html, body { background: var(--bg); color: var(--text); }
 .quick-add-menu {
   position: absolute; z-index: 450; top: calc(100% + 10px); right: 0;
   display: grid; gap: 3px; width: 220px; padding: 8px;
-  background: #fff; border: 1px solid var(--border); border-radius: 14px;
-  box-shadow: 0 14px 40px rgba(17,24,39,.16);
+  background: var(--surface-raised); border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: var(--menu-shadow);
 }
 .quick-add-menu[hidden] { display: none; }
 .quick-add-menu button {
@@ -854,36 +907,51 @@ html, body { background: var(--bg); color: var(--text); }
   background: transparent; color: var(--text); text-align: left;
   font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
 }
-.quick-add-menu button:hover { background: #F3F4F6; }
+.quick-add-menu button:hover { background: var(--surface-hover); }
 .quick-add-menu .quick-add-import { margin-top: 4px; border-top: 1px solid var(--border); border-radius: 0 0 9px 9px; }
 .acct-row:hover, .setup-row:hover, .panel-nav-item:hover { background: var(--bg3); }
 .acct-icon, .list-row-icon, .setup-row-icon { background: var(--bg3); }
 .stat-strip { gap: 12px; }
 .stat-box { border: 1px solid var(--border); }
-.budget-bar { background: #E5E7EB; }
+.budget-bar { background: var(--budget-track); }
 .budget-bar-wrap { padding: 0 16px; }
 .empty { color: var(--text2); }
 .empty strong { color: var(--text); }
 .inline-add { border-color: var(--border2); color: var(--text2); }
-.modal-sheet { background: #fff; }
-.form-input, .hs-code-input { background: #F9FAFB; color: var(--text); border-color: var(--border2); }
+.modal-sheet { background: var(--surface); }
+.form-input, .hs-code-input { background: var(--surface-soft); color: var(--text); border-color: var(--border2); }
 .form-label, .panel-subtitle { color: var(--text2); }
 .modal-title, .method-tile-title, .acct-name, .list-row-name, .setup-row-title { color: var(--text); }
 .tab-bar {
   max-width: none;
-  background: rgba(255,255,255,.96);
+  background: var(--tab-surface);
   border-top: 1px solid var(--border);
   backdrop-filter: blur(12px);
 }
 .tab-item.active { color: var(--accent); }
-.left-panel { background: #fff; }
+.left-panel { background: var(--surface); }
 .panel-nav-item { color: var(--text2); border-color: var(--border); }
-.panel-nav-item:hover, .panel-nav-item.active { color: var(--accent); background: #EFF6FF; }
+.panel-nav-item:hover, .panel-nav-item.active { color: var(--accent); background: var(--accent-soft); }
+.appearance-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 14px; margin-bottom: 14px;
+  background: var(--bg3); border: 1px solid var(--border2); border-radius: 12px;
+}
+.appearance-title { color: var(--text); font-size: 13px; font-weight: 600; }
+.appearance-mode { margin-top: 2px; color: var(--text3); font-size: 11px; }
+.appearance-toggle {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 10px; border: 1px solid var(--border2); border-radius: 9px;
+  background: var(--bg2); color: var(--text2); font-family: inherit;
+  font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.appearance-toggle:hover { background: var(--surface-hover); color: var(--text); }
+.panel-action-button:hover { background: var(--surface-hover) !important; }
 .panel-overlay { background: rgba(17,24,39,.32); }
 .modal-overlay {
   align-items: flex-end;
   padding: 0;
-  background: rgba(17,24,39,.45);
+  background: var(--modal-overlay);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -896,13 +964,13 @@ html, body { background: var(--bg); color: var(--text); }
   max-height: 88dvh;
   overflow: hidden;
   border-radius: 20px 20px 0 0;
-  background: #fff;
+  background: var(--surface);
   transform: translateY(100%);
   transition: transform .28s cubic-bezier(.2,.8,.2,1);
   padding-bottom: 0;
 }
 .modal-overlay.open .modal-sheet { transform: translateY(0); }
-.modal-handle { flex: 0 0 auto; background: #D1D5DB; }
+.modal-handle { flex: 0 0 auto; background: var(--field-border); }
 .modal-title-bar { flex: 0 0 auto; border-color: var(--border); }
 .modal-body { min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; }
 .modal-footer {
@@ -910,7 +978,7 @@ html, body { background: var(--bg); color: var(--text); }
   bottom: 0;
   z-index: 1;
   flex: 0 0 auto;
-  background: #fff;
+  background: var(--surface);
   border-top: 1px solid var(--border);
   padding-bottom: max(20px, env(safe-area-inset-bottom, 0px));
 }
@@ -918,7 +986,7 @@ html, body { background: var(--bg); color: var(--text); }
 .modal-sheet .form-group { margin-bottom: 14px; }
 .modal-sheet .form-label {
   margin-bottom: 6px;
-  color: #374151;
+  color: var(--field-label);
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0;
@@ -927,9 +995,9 @@ html, body { background: var(--bg); color: var(--text); }
 .modal-sheet .form-input {
   height: 44px;
   padding: 0 12px;
-  border: 1px solid #D1D5DB;
+  border: 1px solid var(--field-border);
   border-radius: 12px;
-  background: #F9FAFB;
+  background: var(--surface-soft);
   color: var(--text);
 }
 .modal-sheet .form-row2 { grid-template-columns: 1fr; gap: 0; }
@@ -940,10 +1008,10 @@ html, body { background: var(--bg); color: var(--text); }
   bottom: calc(var(--tab-h) + 18px + env(safe-area-inset-bottom, 0px));
   max-width: calc(100vw - 32px);
   padding: 10px 16px;
-  border: 1px solid #A7F3D0;
+  border: 1px solid var(--positive-border);
   border-radius: 999px;
-  background: #ECFDF5;
-  color: #047857;
+  background: var(--positive-bg);
+  color: var(--positive-text);
   font-size: 13px;
   font-weight: 600;
   text-align: center;
@@ -973,7 +1041,7 @@ html, body { background: var(--bg); color: var(--text); }
     top: 0;
     height: 100vh;
     padding: 28px 16px;
-    background: #fff;
+    background: var(--surface);
     border-right: 1px solid var(--border);
   }
   .desktop-brand { padding: 0 12px 12px; font-size: 20px; font-weight: 800; letter-spacing: -.5px; }
@@ -990,7 +1058,7 @@ html, body { background: var(--bg); color: var(--text); }
   .app:has(#tab-recurring.active) .desktop-nav-item[data-tab="recurring"],
   .app:has(#tab-spending.active) .desktop-nav-item[data-tab="spending"],
   .app:has(#tab-transactions.active) .desktop-nav-item[data-tab="transactions"] {
-    color: var(--accent); background: #EFF6FF; font-weight: 700;
+    color: var(--accent); background: var(--accent-soft); font-weight: 700;
   }
   .app-main { min-width: 0; }
   .topbar { padding: 18px 32px; }
@@ -1641,6 +1709,17 @@ html, body { background: var(--bg); color: var(--text); }
   </nav>
   <div style="padding:16px 16px 20px;border-top:1px solid var(--border)">
 
+    <div class="appearance-card">
+      <div>
+        <div class="appearance-title">Appearance</div>
+        <div class="appearance-mode" id="themeModeLabel">Light mode</div>
+      </div>
+      <button class="appearance-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" aria-pressed="false" onclick="toggleTheme()">
+        <span id="themeToggleIcon" aria-hidden="true">🌙</span>
+        <span id="themeToggleText">Dark mode</span>
+      </button>
+    </div>
+
     <!-- Household Card -->
     <div id="householdCard" style="display:none;background:var(--bg3);border-radius:14px;padding:14px 16px;margin-bottom:14px;border:1px solid var(--border2)">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
@@ -1707,11 +1786,11 @@ html, body { background: var(--bg); color: var(--text); }
 
     <!-- Backup / Import -->
     <div style="display:flex;gap:8px">
-      <button onclick="backupData()" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 8px;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;cursor:pointer;transition:background 0.15s;font-family:inherit;" onmouseover="this.style.background='#2a2f3a'" onmouseout="this.style.background='var(--bg3)'">
+      <button class="panel-action-button" onclick="backupData()" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 8px;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;cursor:pointer;transition:background 0.15s;font-family:inherit;">
         <span style="font-size:20px">⬇️</span>
         <span style="font-size:11px;font-weight:600;color:var(--text2)">Backup</span>
       </button>
-      <button onclick="document.getElementById('importFileInput').click()" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 8px;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;cursor:pointer;transition:background 0.15s;font-family:inherit;" onmouseover="this.style.background='#2a2f3a'" onmouseout="this.style.background='var(--bg3)'">
+      <button class="panel-action-button" onclick="document.getElementById('importFileInput').click()" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 8px;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;cursor:pointer;transition:background 0.15s;font-family:inherit;">
         <span style="font-size:20px">⬆️</span>
         <span style="font-size:11px;font-weight:600;color:var(--text2)">Import</span>
       </button>
@@ -2407,7 +2486,7 @@ function showSyncToast(msg){
   if(!t){
     t = document.createElement('div');
     t.id = 'syncToast';
-    t.style.cssText = 'position:fixed;bottom:calc(var(--tab-h)+16px);left:50%;transform:translateX(-50%);background:#1E2128;border:1px solid rgba(76,201,138,0.3);color:#4CC98A;font-size:12px;font-weight:600;padding:8px 16px;border-radius:100px;z-index:999;white-space:nowrap;transition:opacity 0.3s;box-shadow:0 4px 20px rgba(0,0,0,0.4)';
+    t.style.cssText = 'position:fixed;bottom:calc(var(--tab-h)+16px);left:50%;transform:translateX(-50%);background:var(--card);border:1px solid rgba(76,201,138,0.3);color:var(--green);font-size:12px;font-weight:600;padding:8px 16px;border-radius:100px;z-index:999;white-space:nowrap;transition:opacity 0.3s;box-shadow:0 4px 20px rgba(0,0,0,0.2)';
     document.body.appendChild(t);
   }
   t.textContent = msg;
@@ -2595,6 +2674,23 @@ document.getElementById('topbarDate').textContent = days[now.getDay()] + ', ' + 
 // ══════════ PANEL ══════════
 function openPanel(){ document.getElementById('leftPanel').classList.add('open'); document.getElementById('panelOverlay').classList.add('open'); document.body.style.overflow='hidden'; }
 function closePanel(){ document.getElementById('leftPanel').classList.remove('open'); document.getElementById('panelOverlay').classList.remove('open'); document.body.style.overflow=''; }
+function syncThemeToggle(){
+  const isDark=document.documentElement.dataset.theme==='dark';
+  const button=document.getElementById('themeToggle');
+  document.getElementById('themeModeLabel').textContent=isDark?'Dark mode':'Light mode';
+  document.getElementById('themeToggleIcon').textContent=isDark?'☀️':'🌙';
+  document.getElementById('themeToggleText').textContent=isDark?'Light mode':'Dark mode';
+  button.setAttribute('aria-label',isDark?'Switch to light mode':'Switch to dark mode');
+  button.setAttribute('aria-pressed',String(isDark));
+  document.querySelector('meta[name="theme-color"]').content=isDark?'#111318':'#F5F6F8';
+}
+function toggleTheme(){
+  const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';
+  document.documentElement.dataset.theme=theme;
+  localStorage.setItem('clearpath_theme',theme);
+  syncThemeToggle();
+}
+syncThemeToggle();
 
 // ══════════ TABS ══════════
 let currentTab = 'dashboard';
@@ -4144,7 +4240,7 @@ function showInstallBanner(){
   const banner = document.createElement('div');
   banner.id = 'installBanner';
   banner.className = 'update-banner';
-  banner.style.background = '#1E2128';
+  banner.style.background = 'var(--card)';
   banner.style.border = '1px solid rgba(91,127,255,0.3)';
   banner.innerHTML = `
     <span style="font-size:22px">💙</span>

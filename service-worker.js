@@ -1,4 +1,4 @@
-const CACHE = 'clearpath-v9';
+const CACHE = 'clearpath-v10';
 const ASSETS = [
   '/Budget/',
   '/Budget/index.html',
