@@ -1,10 +1,11 @@
-const CACHE = 'clearpath-v8';
+const CACHE = 'clearpath-v9';
 const ASSETS = [
   '/Budget/',
   '/Budget/index.html',
   '/Budget/manifest.json',
-  '/Budget/icon-192.png',
-  '/Budget/icon-512.png'
+  '/Budget/apple-touch-icon.png?v=3',
+  '/Budget/icon-192.png?v=3',
+  '/Budget/icon-512.png?v=3'
 ];
 
 self.addEventListener('install', e => {

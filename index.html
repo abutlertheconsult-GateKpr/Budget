@@ -14,7 +14,7 @@
 <title>ClearPath — Debt Payoff</title>
 
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -174,28 +174,31 @@ html, body {
 .left-panel.open { transform: translateX(0); }
 
 .panel-header {
-  padding: 52px 24px 20px;
+  padding: 38px 24px 22px;
   border-bottom: 1px solid var(--border);
 }
 
-.panel-greeting { font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
-.panel-quote { font-size: 12px; color: var(--text3); line-height: 1.5; font-style: italic; }
+.panel-greeting { font-size: 23px; font-weight: 700; letter-spacing: -0.4px; color: var(--text); margin-bottom: 5px; }
+.panel-subtitle { font-size: 13px; color: var(--text3); line-height: 1.5; }
 
 .panel-nav { padding: 12px 12px; flex: 1; }
 
 .panel-nav-item {
   display: flex; align-items: center; gap: 16px;
-  padding: 15px 14px;
+  width: 100%; padding: 13px 14px;
   border-radius: 10px;
   cursor: pointer;
   color: var(--text2);
   font-size: 15px; font-weight: 500;
+  font-family: inherit; text-align: left;
+  background: transparent; border-top: 0; border-left: 0; border-right: 0;
   transition: all 0.15s;
   border-bottom: 1px solid var(--border);
 }
 .panel-nav-item:last-child { border-bottom: none; }
 .panel-nav-item:hover, .panel-nav-item.active { background: var(--bg3); color: var(--text); }
-.panel-nav-item .pni { font-size: 19px; width: 26px; text-align: center; }
+.panel-nav-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.panel-nav-item .pni { width: 21px; height: 21px; flex: 0 0 21px; color: var(--accent); }
 
 /* ═══ SECTION PAGES ═══ */
 .page { display: none; }
@@ -862,7 +865,7 @@ html, body { background: var(--bg); color: var(--text); }
 .inline-add { border-color: var(--border2); color: var(--text2); }
 .modal-sheet { background: #fff; }
 .form-input, .hs-code-input { background: #F9FAFB; color: var(--text); border-color: var(--border2); }
-.form-label, .panel-quote, .panel-greeting { color: var(--text2); }
+.form-label, .panel-subtitle { color: var(--text2); }
 .modal-title, .method-tile-title, .acct-name, .list-row-name, .setup-row-title { color: var(--text); }
 .tab-bar {
   max-width: none;
@@ -1585,22 +1588,55 @@ html, body { background: var(--bg); color: var(--text); }
 <div class="panel-overlay" id="panelOverlay" onclick="closePanel()"></div>
 <div class="left-panel" id="leftPanel">
   <div class="panel-header">
-    <div class="panel-greeting">ClearPath 💙</div>
-    <div class="panel-quote">"It always seems impossible until it's done." — Nelson Mandela</div>
+    <div class="panel-greeting">ClearPath</div>
+    <div class="panel-subtitle">A clearer plan for your money.</div>
   </div>
-  <div class="panel-nav">
-    <div class="panel-nav-item" onclick="switchTab('dashboard');closePanel()"><span class="pni">📊</span> Dashboard</div>
-    <div class="panel-nav-item" onclick="switchTab('recurring');closePanel()"><span class="pni">🔁</span> Recurring Payments</div>
-    <div class="panel-nav-item" onclick="switchTab('spending');closePanel()"><span class="pni">🎯</span> Payoff Planner</div>
-    <div class="panel-nav-item" onclick="switchTab('transactions');closePanel()"><span class="pni">📊</span> Monthly Budget</div>
-    <div class="panel-nav-item" onclick="showMethodsPage();switchTab('more');closePanel()"><span class="pni">📚</span> Payoff Methods</div>
-    <div class="panel-nav-item" onclick="openIncomeModal();closePanel()"><span class="pni">💵</span> Add Income</div>
-    <div class="panel-nav-item" onclick="openDebtModal();closePanel()"><span class="pni">💳</span> Add Debt / Loan</div>
-    <div class="panel-nav-item" onclick="openAccountModal();closePanel()"><span class="pni">🏦</span> Add Account</div>
-    <div class="panel-nav-item" onclick="openBillModal();closePanel()"><span class="pni">📄</span> Add Bill</div>
-    <div class="panel-nav-item" onclick="openSubModal();closePanel()"><span class="pni">🔄</span> Add Subscription</div>
-    <div class="panel-nav-item" id="installNavItem" onclick="triggerInstall();closePanel()" style="display:none"><span class="pni">📲</span> Add to Home Screen</div>
-  </div>
+  <nav class="panel-nav" aria-label="App menu">
+    <button type="button" class="panel-nav-item" onclick="switchTab('dashboard');closePanel()">
+      <svg class="pni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>
+      <span>Dashboard</span>
+    </button>
+    <button type="button" class="panel-nav-item" onclick="switchTab('recurring');closePanel()">
+      <svg class="pni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7h-5V2"/><path d="M4 17h5v5"/><path d="M5.6 9A7 7 0 0 1 17 6l3 3"/><path d="M18.4 15A7 7 0 0 1 7 18l-3-3"/></svg>
+      <span>Recurring Payments</span>
+    </button>
+    <button type="button" class="panel-nav-item" onclick="switchTab('spending');closePanel()">
+      <svg class="pni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12 21 3m-4 0h4v4"/></svg>
+      <span>Payoff Planner</span>
+    </button>
+    <button type="button" class="panel-nav-item" onclick="switchTab('transactions');closePanel()">
+      <svg class="pni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10m5 10V4m5 16v-7m5 7V7"/><path d="M2 20h20"/></svg>
+      <span>Monthly Budget</span>
+    </button>
+    <button type="button" class="panel-nav-item" onclick="showMethodsPage();switchTab('more');closePanel()">
+      <svg class="pni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 5.5A2.5 2.5 0 0 1 5.5 3H12v18H5.5A2.5 2.5 0 0 0 3 23z"/><path d="M21 5.5A2.5 2.5 0 0 0 18.5 3H12v18h6.5a2.5 2.5 0 0 1 2.5 2z"/></svg>
+      <span>Payoff Methods</span>
+    </button>
+    <button type="button" class="panel-nav-item" onclick="openIncomeModal();closePanel()">
+      <svg class="pni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8m-4-4h8"/></svg>
+      <span>Add Income</span>
+    </button>
+    <button type="button" class="panel-nav-item" onclick="openDebtModal();closePanel()">
+      <svg class="pni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6 15h4"/></svg>
+      <span>Add Debt / Loan</span>
+    </button>
+    <button type="button" class="panel-nav-item" onclick="openAccountModal();closePanel()">
+      <svg class="pni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18v12H3z"/><path d="M3 8V5a2 2 0 0 1 2-2h14"/><path d="M16 14h5"/></svg>
+      <span>Add Account</span>
+    </button>
+    <button type="button" class="panel-nav-item" onclick="openBillModal();closePanel()">
+      <svg class="pni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7m-7 4h7"/></svg>
+      <span>Add Bill</span>
+    </button>
+    <button type="button" class="panel-nav-item" onclick="openSubModal();closePanel()">
+      <svg class="pni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7h-5V2"/><path d="M4 17h5v5"/><path d="M5.6 9A7 7 0 0 1 17 6l3 3"/><path d="M18.4 15A7 7 0 0 1 7 18l-3-3"/></svg>
+      <span>Add Subscription</span>
+    </button>
+    <button type="button" class="panel-nav-item" id="installNavItem" onclick="triggerInstall();closePanel()" style="display:none">
+      <svg class="pni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 7v7m-3-3 3 3 3-3m-5 5h4"/></svg>
+      <span>Add to Home Screen</span>
+    </button>
+  </nav>
   <div style="padding:16px 16px 20px;border-top:1px solid var(--border)">
 
     <!-- Household Card -->
