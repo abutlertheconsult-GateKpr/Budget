@@ -305,6 +305,8 @@ html, body {
 }
 .list-row-name { font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .list-row-sub { font-size: 12px; color: var(--text3); }
+.bill-payment-label { margin-top: 3px; }
+.bill-payment-label.unassigned { color: var(--orange); }
 .list-row-right { text-align: right; flex-shrink: 0; }
 .list-row-amt { font-size: 15px; font-weight: 700; }
 .list-row-badge { font-size: 11px; color: var(--text3); }
@@ -1847,6 +1849,13 @@ html, body { background: var(--bg); color: var(--text); }
         <div class="form-group"><label class="form-label">Amount ($)</label><input type="number" class="form-input" id="bAmount" placeholder="e.g. 1200"></div>
       </div>
       <div class="form-group"><label class="form-label">Due Date (day of month)</label><input type="number" class="form-input" id="bDueDate" placeholder="e.g. 1" min="1" max="31"></div>
+      <div class="form-group">
+        <label class="form-label" for="bPaymentAccount">Payment account</label>
+        <select class="form-input" id="bPaymentAccount">
+          <option value="">Not assigned</option>
+        </select>
+        <div style="font-size:11px;color:var(--text3);margin-top:6px">Choose the bank account or credit card used to pay this bill.</div>
+      </div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal('billModal')">Cancel</button>
@@ -2762,7 +2771,7 @@ function renderBudgetBar(t, d1,d2,d3,d4, l1,l2,l3,l4){
 function renderUpcoming(){
   const items = [
     ...state.debts.map(d=>({name:d.name,amt:d.minPayment,due:d.dueDate,icon:typeIcon(d.type),color:'var(--red)'})),
-    ...state.bills.map(b=>({name:b.name,amt:b.amount,due:b.dueDate,icon:'📄',color:'var(--orange)'})),
+    ...state.bills.map(b=>({name:b.name,amt:b.amount,due:b.dueDate,icon:'📄',color:'var(--orange)',isBill:true,paymentAccount:getBillPaymentAccountLabel(b)})),
   ].filter(i=>i.due).sort((a,b)=>daysUntil(a.due)-daysUntil(b.due)).slice(0,6);
 
   const el = document.getElementById('dashUpcoming');
@@ -2774,7 +2783,11 @@ function renderUpcoming(){
     return `<div class="list-row">
       <div class="list-row-left">
         <div class="list-row-icon">${item.icon}</div>
-        <div><div class="list-row-name">${item.name}</div><div class="list-row-sub ${cls}">${label} · ${dayOrdinal(item.due)}</div></div>
+        <div>
+          <div class="list-row-name">${item.name}</div>
+          <div class="list-row-sub ${cls}">${label} · ${dayOrdinal(item.due)}</div>
+          ${item.isBill?`<div class="list-row-sub bill-payment-label ${item.paymentAccount?'':'unassigned'}">${item.paymentAccount?'Paid from '+escapeHTML(item.paymentAccount):'Payment account not set'}</div>`:''}
+        </div>
       </div>
       <div class="list-row-right"><div class="list-row-amt" style="color:${item.color}">${fmtDec(item.amt)}</div></div>
     </div>`;
@@ -2813,11 +2826,17 @@ function renderRecurringPage(){
   const bEl = document.getElementById('billList');
   if(!state.bills.length){ bEl.innerHTML='<div class="empty"><div class="e-icon">📄</div><strong>No bills added</strong></div>'; }
   else {
-    bEl.innerHTML = state.bills.map((b,i)=>`
+    bEl.innerHTML = state.bills.map((b,i)=>{
+      const paymentAccount=getBillPaymentAccountLabel(b);
+      return `
       <div class="list-row">
         <div class="list-row-left">
           <div class="list-row-icon">📄</div>
-          <div><div class="list-row-name">${b.name}</div><div class="list-row-sub">${b.category}${b.dueDate?' · Due '+dayOrdinal(b.dueDate):''}</div></div>
+          <div>
+            <div class="list-row-name">${b.name}</div>
+            <div class="list-row-sub">${b.category}${b.dueDate?' · Due '+dayOrdinal(b.dueDate):''}</div>
+            <div class="list-row-sub bill-payment-label ${paymentAccount?'':'unassigned'}">${paymentAccount?'Paid from '+escapeHTML(paymentAccount):'Payment account not set'}</div>
+          </div>
         </div>
         <div class="list-row-right" style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
           <div class="list-row-amt orange">${fmtDec(b.amount)}</div>
@@ -2826,7 +2845,8 @@ function renderRecurringPage(){
             <button class="btn btn-danger" onclick="removeBill(${i})">✕</button>
           </div>
         </div>
-      </div>`).join('');
+      </div>`;
+    }).join('');
   }
 
   // Subs list
@@ -3548,7 +3568,8 @@ function saveDebt(){
   const type=document.getElementById('dType').value;
   const limit=parseFloat(document.getElementById('dLimit').value)||null;
   if(!name||isNaN(balance)||isNaN(apr)||isNaN(minPayment)){alert('Please fill in Name, Balance, APR, and Minimum Payment.');return;}
-  const obj={name,balance,apr,minPayment,dueDate,type,limit};
+  const previous=_editDebt>=0?state.debts[_editDebt]:{};
+  const obj={...previous,id:previous.id||newPaymentAccountId(),name,balance,apr,minPayment,dueDate,type,limit};
   if(_editDebt>=0) state.debts[_editDebt]=obj; else state.debts.push(obj);
   _editDebt=-1;
   save();closeModal('debtModal');
@@ -3574,7 +3595,8 @@ function saveAccount(){
   const balance=parseFloat(document.getElementById('aBalance').value);
   const type=document.getElementById('aType').value;
   if(!bankName||!name||isNaN(balance)){alert('Please fill in all fields.');return;}
-  const obj={bankName,name,balance,type};
+  const previous=_editAccount>=0?state.accounts[_editAccount]:{};
+  const obj={...previous,id:previous.id||newPaymentAccountId(),bankName,name,balance,type};
   if(_editAccount>=0) state.accounts[_editAccount]=obj; else state.accounts.push(obj);
   _editAccount=-1;
   save();closeModal('accountModal');
@@ -3625,10 +3647,52 @@ function saveIncome(){
 function removeIncome(i){if(!confirm('Delete this income source?'))return;state.incomes.splice(i,1);save();renderAll();renderBudgetPage();}
 
 // ══════════ CRUD — Bill ══════════
+function newPaymentAccountId(){
+  return window.crypto&&typeof window.crypto.randomUUID==='function'
+    ? window.crypto.randomUUID()
+    : 'pay-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+}
+
+function populateBillPaymentAccounts(selectedKey=''){
+  const select=document.getElementById('bPaymentAccount');
+  [...state.accounts,...state.debts].forEach(account=>{
+    if(!account.id) account.id=newPaymentAccountId();
+  });
+
+  const bankOptions=state.accounts.map(account=>{
+    const typeLabel={checking:'Checking',savings:'Savings',money_market:'Money Market',cash:'Cash'}[account.type]||'Account';
+    const label=[account.name,account.bankName,typeLabel].filter(Boolean).join(' · ');
+    return `<option value="bank:${escapeHTML(account.id)}">${escapeHTML(label)}</option>`;
+  }).join('');
+  const cardOptions=state.debts.filter(debt=>debt.type==='cc').map(debt=>
+    `<option value="credit:${escapeHTML(debt.id)}">${escapeHTML(debt.name)} · Credit card</option>`
+  ).join('');
+
+  select.innerHTML='<option value="">Not assigned</option>'
+    +(bankOptions?`<optgroup label="Bank and cash accounts">${bankOptions}</optgroup>`:'')
+    +(cardOptions?`<optgroup label="Credit cards">${cardOptions}</optgroup>`:'');
+  select.value=selectedKey||'';
+}
+
+function getBillPaymentAccountLabel(bill){
+  if(!bill.paymentAccountKey) return '';
+  const [type,id]=String(bill.paymentAccountKey).split(':',2);
+  if(type==='bank'){
+    const account=state.accounts.find(item=>item.id===id);
+    if(account) return [account.name,account.bankName].filter(Boolean).join(' · ');
+  }
+  if(type==='credit'){
+    const debt=state.debts.find(item=>item.id===id&&item.type==='cc');
+    if(debt) return debt.name+' · Credit card';
+  }
+  return '';
+}
+
 function openBillModal(idx=-1){
   _editBill=idx;
   document.getElementById('billModalTitle').textContent = idx>=0?'Edit Bill':'Add Bill';
   const b = idx>=0 ? state.bills[idx] : {};
+  populateBillPaymentAccounts(b.paymentAccountKey||'');
   document.getElementById('bName').value = b.name||'';
   document.getElementById('bAmount').value = b.amount||'';
   document.getElementById('bDueDate').value = b.dueDate||'';
@@ -3640,8 +3704,9 @@ function saveBill(){
   const amount=parseFloat(document.getElementById('bAmount').value);
   const dueDate=parseInt(document.getElementById('bDueDate').value)||null;
   const category=document.getElementById('bCategory').value;
+  const paymentAccountKey=document.getElementById('bPaymentAccount').value||'';
   if(!name||isNaN(amount)){alert('Please fill in name and amount.');return;}
-  const obj={name,amount,dueDate,category};
+  const obj={name,amount,dueDate,category,paymentAccountKey};
   if(_editBill>=0) state.bills[_editBill]=obj; else state.bills.push(obj);
   _editBill=-1;
   save();closeModal('billModal');
