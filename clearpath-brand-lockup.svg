@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 136" role="img" aria-labelledby="title">
+  <title id="title">ClearPath</title>
+  <rect x="0" y="0" width="620" height="136" rx="28" fill="#0F172A"/>
+  <g transform="translate(6 6) scale(.2421875)">
+    <path fill="#10B981" d="M256 108 396 248 356 288 256 188 156 288 116 248Z"/>
+    <path fill="#E2E8F0" d="m116 284 40-40 100 100 100-100 40 40-140 140Z"/>
+  </g>
+  <text x="166" y="94" fill="#F8FAFC" font-family="Inter, Arial, sans-serif" font-size="68" font-weight="800" letter-spacing="-2">ClearPath</text>
+  <path d="M170 112h270" stroke="#10B981" stroke-width="8" stroke-linecap="round"/>
+</svg>

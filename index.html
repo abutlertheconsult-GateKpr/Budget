@@ -8,13 +8,18 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ClearPath">
 <meta name="application-name" content="ClearPath">
-<meta name="theme-color" content="#F5F6F8">
+<meta name="theme-color" content="#0F172A">
 <meta name="description" content="Debt payoff planner — track debts, bills, savings goals and build your path to financial freedom.">
 
 <title>ClearPath — Debt Payoff</title>
 
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
+<link rel="manifest" href="manifest.json?v=14">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=14">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=14">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=14">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=14">
+<link rel="shortcut icon" href="favicon.ico?v=14">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=14">
 <script>document.documentElement.dataset.theme = localStorage.getItem('clearpath_theme') === 'dark' ? 'dark' : 'light';</script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -694,6 +699,7 @@ select.form-input { cursor: pointer; }
 .sync-dot.syncing { background: var(--orange); animation: pulse 1s infinite; }
 .sync-dot.offline { background: var(--text3); }
 .sync-dot.error   { background: var(--red); }
+.sync-dot.needs-repair { background: var(--red); }
 
 @keyframes pulse {
   0%,100% { opacity:1; } 50% { opacity:0.3; }
@@ -717,7 +723,7 @@ select.form-input { cursor: pointer; }
   padding: 32px 24px;
   text-align: center;
 }
-.hs-logo { font-size: 48px; margin-bottom: 16px; }
+.hs-logo { width: 76px; height: 76px; margin-bottom: 16px; }
 .hs-title { font-size: 26px; font-weight: 800; color: var(--text); margin-bottom: 8px; letter-spacing: -0.5px; }
 .hs-sub { font-size: 14px; color: var(--text3); line-height: 1.6; margin-bottom: 32px; max-width: 300px; }
 .hs-input-wrap { width: 100%; max-width: 320px; margin-bottom: 12px; }
@@ -748,6 +754,18 @@ select.form-input { cursor: pointer; }
 .hs-divider { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 320px; margin: 16px 0; }
 .hs-divider-line { flex:1; height:1px; background:var(--border); }
 .hs-divider-text { font-size:12px; color:var(--text3); }
+#recoveryKeyModal { z-index: 1100; }
+.recovery-key-box {
+  width: 100%; padding: 12px 14px; margin: 6px 0 12px;
+  background: var(--bg3); border: 1px solid var(--border2); border-radius: 10px;
+  color: var(--text); font: 600 14px/1.5 monospace; overflow-wrap: anywhere;
+}
+.recovery-key-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.recovery-key-actions .btn { flex: 1; min-width: 130px; }
+.recovery-key-error { color: var(--red); font-size: 13px; line-height: 1.5; margin: 10px 0; }
+.household-setup-card { margin: 12px 16px; padding: 16px; background: var(--card); border: 1px solid var(--border2); border-radius: 14px; }
+.household-setup-card .form-input { margin: 7px 0; }
+.household-setup-status { font-size: 13px; color: var(--text2); margin: 8px 0 12px; }
 
 /* ═══ LIGHT FINTECH DASHBOARD ═══ */
 :root {
@@ -1044,7 +1062,8 @@ html, body { background: var(--bg); color: var(--text); }
     background: var(--surface);
     border-right: 1px solid var(--border);
   }
-  .desktop-brand { padding: 0 12px 12px; font-size: 20px; font-weight: 800; letter-spacing: -.5px; }
+  .desktop-brand { padding: 0 12px 12px; }
+  .desktop-brand img { display: block; width: min(100%, 180px); height: auto; }
   .desktop-nav { display: grid; gap: 6px; }
   .desktop-nav-item {
     display: flex; align-items: center; gap: 12px;
@@ -1110,47 +1129,27 @@ html, body { background: var(--bg); color: var(--text); }
 
 <!-- ═══ HOUSEHOLD SETUP SCREEN ═══ -->
 <div class="household-screen" id="householdScreen">
-  <div class="hs-logo">🏠</div>
+  <img class="hs-logo" src="clearpath-mark.svg?v=1" alt="">
   <div class="hs-title">Welcome to ClearPath</div>
-  <div class="hs-sub">Sign in with email or Google, then create a household or join one with a one-time invite.</div>
-
-  <div id="authStatus" class="hs-hint" aria-live="polite">Checking Google sign-in…</div>
+  <div class="hs-sub">Plan your finances privately, or securely sync with your household.</div>
   <button class="hs-btn" id="googleSignInButton" type="button" onclick="signInWithGoogle()">Sign in with Google</button>
-  <div class="hs-input-wrap" id="emailSignInWrap" style="margin-top:8px">
-    <input class="hs-code-input" id="emailSignInInput" type="email" placeholder="Email address" autocomplete="email">
-  </div>
-  <button class="hs-btn hs-btn-ghost" id="emailSignInButton" type="button" onclick="signInWithEmail()">Email me a sign-in link</button>
-  <button class="hs-btn hs-btn-ghost" id="screenSignOutButton" type="button" onclick="signOutWithGoogle()" hidden>Sign out</button>
-
-  <div id="householdActions" style="display:none;width:100%;max-width:320px">
-    <div class="hs-input-wrap">
-      <input class="hs-code-input" id="hsCodeInput" type="text" placeholder="paste one-time invite code" maxlength="64" autocomplete="off" autocorrect="off" spellcheck="false">
-    </div>
-    <div class="hs-input-wrap" style="margin-top:8px">
-      <input class="hs-code-input" id="hsJoinCodeInput" type="password" placeholder="Household code" minlength="10" autocomplete="off">
-    </div>
-    <div id="hsHint" class="hs-hint" aria-live="polite">Create a new household, or enter an invite code from a family member.</div>
-    <button class="hs-btn" type="button" onclick="createHousehold()">Create a new household</button>
-    <button class="hs-btn hs-btn-ghost" type="button" onclick="joinHousehold()">Join with invite code</button>
-  </div>
-
-  <div class="hs-divider" style="margin-top:20px">
-    <div class="hs-divider-line"></div>
-    <div class="hs-divider-text">OR</div>
-    <div class="hs-divider-line"></div>
-  </div>
-
   <button class="hs-btn hs-btn-ghost" type="button" onclick="repairFromRecovery()">Re-pair from recovery key</button>
   <button class="hs-btn hs-btn-ghost" type="button" onclick="skipHousehold()">Continue locally (no sync)</button>
-  <div style="font-size:11px;color:var(--text3);margin-top:16px;max-width:300px;line-height:1.6">
-    🔒 Household data is available only to signed-in members. Invite codes expire after 24 hours and work once.
+  <button class="hs-btn hs-btn-ghost" id="moreOptionsToggle" type="button" aria-expanded="false" onclick="toggleOnboardingOptions()">More options</button>
+  <div id="onboardingMoreOptions" style="display:none;width:100%;max-width:320px">
+    <div id="authStatus" class="hs-hint" aria-live="polite">Sign in with email or Google to manage a household.</div>
+    <div class="hs-input-wrap" id="emailSignInWrap" style="margin-top:8px">
+      <input class="hs-code-input" id="emailSignInInput" type="email" placeholder="Email address" autocomplete="email">
+    </div>
+    <button class="hs-btn hs-btn-ghost" id="emailSignInButton" type="button" onclick="signInWithEmail()">Email me a sign-in link</button>
+    <button class="hs-btn hs-btn-ghost" type="button" onclick="openHouseholdManagementFromWelcome()">Household setup &amp; invites</button>
   </div>
 </div>
 
 <div class="app">
 
   <aside class="desktop-sidebar" aria-label="Primary navigation">
-    <div class="desktop-brand">ClearPath</div>
+    <div class="desktop-brand"><img src="clearpath-brand-lockup.svg?v=1" alt="ClearPath"></div>
     <nav class="desktop-nav">
       <button class="desktop-nav-item" data-tab="dashboard" onclick="switchTab('dashboard')"><span class="pni">⊞</span>Dashboard</button>
       <button class="desktop-nav-item" data-tab="recurring" onclick="switchTab('recurring')"><span class="pni">🔁</span>Recurring</button>
@@ -1583,6 +1582,54 @@ html, body { background: var(--bg); color: var(--text); }
           <div class="more-tile-icon">💳</div>
           <div class="more-tile-name">Add Debt</div>
         </div>
+        <div class="more-tile" onclick="showHouseholdPage()">
+          <div class="more-tile-icon">🏠</div>
+          <div class="more-tile-name">Household Sync</div>
+        </div>
+      </div>
+
+      <div id="householdSetupSection" style="display:none">
+        <div class="section-label" style="display:flex;justify-content:space-between;align-items:center;padding-right:20px">
+          HOUSEHOLD SYNC <span style="color:var(--accent);font-size:12px;cursor:pointer" onclick="hideHouseholdPage()">‹ Back</span>
+        </div>
+        <div class="household-setup-card">
+          <div id="householdStatusLabel" class="household-setup-status" aria-live="polite">Local Only</div>
+          <div id="householdManagementMessage" class="hs-hint" aria-live="polite"></div>
+          <div id="householdAuthActions">
+            <button class="btn btn-primary" type="button" onclick="signInWithGoogle()">Sign in with Google</button>
+            <div class="form-group" style="margin-top:10px">
+              <label class="form-label" for="householdEmailSignInInput">Or sign in with email</label>
+              <input class="form-input" id="householdEmailSignInInput" type="email" placeholder="Email address" autocomplete="email">
+              <button class="btn btn-ghost" type="button" onclick="signInWithEmail()">Email me a sign-in link</button>
+            </div>
+          </div>
+          <div id="householdCreateActions">
+            <div class="form-group">
+              <label class="form-label" for="newHouseholdCodeInput">Household code</label>
+              <input class="form-input" id="newHouseholdCodeInput" type="password" placeholder="Choose 10+ characters or leave blank for a generated code" autocomplete="new-password">
+            </div>
+            <button id="createHouseholdButton" class="btn btn-primary" type="button" onclick="createHousehold()">Create a new household</button>
+          </div>
+          <div id="householdJoinActions">
+            <div class="form-group">
+              <label class="form-label" for="joinHouseholdIdInput">Household ID</label>
+              <input class="form-input" id="joinHouseholdIdInput" type="text" placeholder="Household ID" autocomplete="off">
+              <label class="form-label" for="hsCodeInput">One-time invite code</label>
+              <input class="form-input" id="hsCodeInput" type="text" placeholder="Paste invite code" autocomplete="off">
+              <label class="form-label" for="hsJoinCodeInput">Household code</label>
+              <input class="form-input" id="hsJoinCodeInput" type="password" placeholder="Enter household code" autocomplete="off">
+            </div>
+            <button id="joinHouseholdButton" class="btn btn-ghost" type="button" onclick="joinHousehold()">Join with invite code</button>
+          </div>
+          <div id="householdOwnerActions" style="display:none;margin-top:8px">
+            <button id="moreGenerateInviteButton" class="btn btn-ghost" type="button" onclick="generateHouseholdInvite()">Invite someone</button>
+            <button class="btn btn-ghost" type="button" onclick="approvePendingDevices()">Approve pending devices</button>
+            <button class="btn btn-ghost" type="button" onclick="regenerateHouseholdCode()">Regenerate household code</button>
+          </div>
+          <div id="householdInviteResult" class="household-setup-status" style="display:none;overflow-wrap:anywhere"></div>
+          <button class="btn btn-ghost" type="button" onclick="repairFromRecovery()">Re-pair from recovery key</button>
+          <button id="leaveHouseholdFromMore" class="btn btn-ghost" type="button" onclick="leaveHousehold()" style="display:none">Leave Household</button>
+        </div>
       </div>
 
       <!-- PAYOFF METHODS sub-section (hidden by default, shown via showMethodsPage) -->
@@ -1666,7 +1713,7 @@ html, body { background: var(--bg); color: var(--text); }
 <div class="panel-overlay" id="panelOverlay" onclick="closePanel()"></div>
 <div class="left-panel" id="leftPanel">
   <div class="panel-header">
-    <div class="panel-greeting">ClearPath</div>
+    <div class="panel-greeting"><img src="clearpath-brand-lockup.svg?v=1" alt="ClearPath" style="display:block;width:170px;height:auto"></div>
     <div class="panel-subtitle">A clearer plan for your money.</div>
   </div>
   <nav class="panel-nav" aria-label="App menu">
@@ -1779,11 +1826,11 @@ html, body { background: var(--bg); color: var(--text); }
     </div>
 
     <!-- No household -->
-    <div id="noHouseholdCard" style="display:flex;align-items:center;gap:10px;background:var(--bg3);border-radius:12px;padding:12px 14px;margin-bottom:14px;border:1px dashed var(--border2);cursor:pointer" onclick="showHouseholdScreen()">
+    <div id="noHouseholdCard" style="display:flex;align-items:center;gap:10px;background:var(--bg3);border-radius:12px;padding:12px 14px;margin-bottom:14px;border:1px dashed var(--border2);cursor:pointer" onclick="switchTab('more');showHouseholdPage()">
       <span style="font-size:20px">🏠</span>
       <div style="flex:1">
-        <div style="font-size:13px;font-weight:600;color:var(--text)">Join a Household</div>
-        <div style="font-size:11px;color:var(--text3)">Sync with your partner in real time</div>
+        <div style="font-size:13px;font-weight:600;color:var(--text)">Local Only</div>
+        <div style="font-size:11px;color:var(--text3)">Set up secure household sync</div>
       </div>
       <span style="color:var(--accent);font-size:16px">›</span>
     </div>
@@ -1810,6 +1857,52 @@ html, body { background: var(--bg); color: var(--text); }
 </div>
 
 <!-- ═══ MODALS ═══ -->
+
+<div class="modal-overlay" id="recoveryKeyModal">
+  <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="recoveryKeyModalTitle">
+    <div class="modal-handle"></div>
+    <div class="modal-title-bar">
+      <div class="modal-title" id="recoveryKeyModalTitle">Re-pair from recovery key</div>
+      <button class="modal-close-btn" type="button" onclick="cancelRecoveryModal()" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body" style="padding:16px 20px">
+      <div id="recoveryInputStage">
+        <p class="form-hint">Enter your household ID and recovery key to unlock this device.</p>
+        <div class="form-group">
+          <label class="form-label" for="recoveryHouseholdIdInput">Household ID</label>
+          <input class="form-input" id="recoveryHouseholdIdInput" type="text" autocomplete="off">
+          <label class="form-label" for="recoveryKeyInput">Recovery key</label>
+          <input class="form-input" id="recoveryKeyInput" type="password" autocomplete="off">
+        </div>
+        <button class="btn btn-primary" id="unlockRecoveryButton" type="button" onclick="repairFromRecovery()">Unlock household</button>
+      </div>
+      <div id="recoveryConfirmStage" style="display:none">
+        <p class="form-hint">Save these details somewhere safe. The recovery key is shown only during this setup.</p>
+        <div class="form-label">Household code</div>
+        <div class="recovery-key-box" id="recoveryHouseholdCodeValue" role="textbox" aria-readonly="true"></div>
+        <div class="form-label">Recovery key</div>
+        <div class="recovery-key-box" id="recoveryKeyValue" role="textbox" aria-readonly="true"></div>
+        <div class="recovery-key-actions">
+          <button class="btn btn-ghost" type="button" onclick="copyRecoveryKey()">Copy Key</button>
+          <button class="btn btn-ghost" type="button" onclick="downloadRecoveryInfo()">Download .txt</button>
+        </div>
+        <div id="recoveryCopyFeedback" class="household-setup-status" aria-live="polite"></div>
+        <label style="display:flex;align-items:flex-start;gap:9px;font-size:13px;color:var(--text2);margin:12px 0">
+          <input type="checkbox" id="recoverySavedCheckbox" onchange="updateRecoveryContinueState()" style="margin-top:3px">
+          <span>I have saved my recovery key safely.</span>
+        </label>
+      </div>
+      <div class="recovery-key-error" id="recoveryModalError" role="alert" style="display:none"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="recoveryRetryButton" type="button" onclick="retryRecoverySetup()" style="display:none">Retry</button>
+      <button class="btn btn-ghost" id="recoveryLocalButton" type="button" onclick="continueRecoveryLocally()" style="display:none">Continue Locally</button>
+      <button class="btn btn-ghost" id="recoverySignInButton" type="button" onclick="signInWithGoogle()" style="display:none">Sign in with Google</button>
+      <button class="btn btn-ghost" id="recoveryCancelButton" type="button" onclick="cancelRecoveryModal()">Cancel</button>
+      <button class="btn btn-primary" id="recoveryContinueButton" type="button" onclick="continueRecoverySetup()" disabled style="display:none">Continue to Dashboard</button>
+    </div>
+  </div>
+</div>
 
 <!-- Add Debt -->
 <div class="modal-overlay" id="debtModal">
@@ -2228,7 +2321,7 @@ async function secureUnwrapKey(wrapped){
     wrapBase,{name:'AES-GCM',length:256},false,['decrypt']
   );
   const raw=await crypto.subtle.decrypt(
-    {name:'AES-GCM',iv:secureUnb64(wrapped.iv)},
+    {name:'AES-GCM',iv:secureUnb64(wrapped.iv),additionalData:new TextEncoder().encode(householdId+'|'+APP_ADAPTER.appId+'|'+wrapped.key_version)},
     wrappingKey,secureUnb64(wrapped.ciphertext)
   );
   const key=await crypto.subtle.importKey('raw',raw,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
@@ -2256,7 +2349,7 @@ async function secureDecryptRecord(record){
     );
     return JSON.parse(new TextDecoder().decode(plaintext));
   }catch(error){
-    setSyncStatus('error');
+    setSyncStatus('needs-repair');
     throw new Error('Decryption failed. The cloud record was not overwritten.');
   }
 }
@@ -2319,6 +2412,10 @@ let currentHouseholdRole = 'member';
 let householdMembers = [];
 let pendingInviteCode = null;
 let myMemberId = null;
+let pendingRecoverySetup = null;
+let recoveryKeyWasCopied = false;
+let lastHouseholdConnectionError = '';
+let householdNotice = '';
 
 async function signInWithGoogle() {
   try{
@@ -2338,7 +2435,10 @@ async function signInWithGoogle() {
 }
 
 async function signInWithEmail(){
-  const email=document.getElementById('emailSignInInput')?.value.trim();
+  const onboardingEmail=document.getElementById('emailSignInInput');
+  const householdEmail=document.getElementById('householdEmailSignInInput');
+  const emailInput=onboardingEmail?.offsetParent?onboardingEmail:householdEmail;
+  const email=emailInput?.value.trim()||'';
   if(!email || !email.includes('@')){
     setHouseholdMessage('Enter a valid email address.');
     return;
@@ -2357,26 +2457,22 @@ function getSignedInDisplayName(){
 
 function updateAuthUI(){
   const status=document.getElementById('authStatus');
-  const signIn=document.getElementById('googleSignInButton');
-  const emailWrap=document.getElementById('emailSignInWrap');
-  const emailSignIn=document.getElementById('emailSignInButton');
-  const signOut=document.getElementById('screenSignOutButton');
-  const actions=document.getElementById('householdActions');
+  const authActions=document.getElementById('householdAuthActions');
   if(status){
-    status.textContent=currentUser
-      ? 'Signed in with Google as '+getSignedInDisplayName()+'.'
-      : 'Sign in with Google to create or join a synced household.';
+    status.textContent=householdNotice|| (currentUser
+      ? 'Signed in as '+getSignedInDisplayName()+'.'
+      : 'Sign in to create or join a synced household.');
   }
-  if(signIn) signIn.hidden=!!currentUser;
-  if(emailWrap) emailWrap.hidden=!!currentUser;
-  if(emailSignIn) emailSignIn.hidden=!!currentUser;
-  if(signOut) signOut.hidden=!currentUser;
-  if(actions) actions.style.display=currentUser?'block':'none';
+  if(authActions) authActions.style.display=currentUser?'none':'block';
+  syncHouseholdManagementUI();
 }
 
 function setHouseholdMessage(message){
-  const hint=document.getElementById('hsHint');
+  householdNotice=message;
+  const hint=document.getElementById('householdManagementMessage');
+  const authStatus=document.getElementById('authStatus');
   if(hint) hint.textContent=message;
+  if(authStatus) authStatus.textContent=message;
 }
 
 async function signOutWithGoogle(){
@@ -2410,7 +2506,12 @@ sb.auth.onAuthStateChange((event,session)=>{
     setSyncStatus('offline');
     showHouseholdScreen();
   } else if(event==='SIGNED_IN'){
-    setTimeout(()=>resumeSavedHousehold(),0);
+    householdNotice='';
+    updateAuthUI();
+    setTimeout(async ()=>{
+      await resumeSavedHousehold();
+      if(!localStorage.getItem('clearpath_household')) hideHouseholdScreen();
+    },0);
   }
 });
 
@@ -2440,17 +2541,19 @@ let isSyncing = false;
 
 // ══════════ SYNC STATUS UI ══════════
 let lastSynced = null;
+let currentSyncStatus = 'offline';
 let presenceChannel = null;
 let presenceHeartbeat = null;
 let onlineMembers = {}; // { memberId: { name, lastSeen } }
 
 function setSyncStatus(status){
+  if(status==='offline' && householdId && householdId!=='__local__' && currentUser && !householdKey) status='needs-repair';
+  currentSyncStatus=status;
   const dot = document.getElementById('syncDot');
   const txt = document.getElementById('syncStatusText');
-  if(!dot) return;
-  dot.className = 'sync-dot ' + status;
-  const labels = { online:'● Live', syncing:'Syncing…', offline:'Offline', error:'Sync Error' };
-  const colors  = { online:'var(--green)', syncing:'var(--orange)', offline:'var(--text3)', error:'var(--red)' };
+  if(dot) dot.className = 'sync-dot ' + status;
+  const labels = { online:'Connected', syncing:'Syncing', offline:'Local Only', error:'Sync unavailable', 'needs-repair':'Needs Re-pair' };
+  const colors  = { online:'var(--green)', syncing:'var(--orange)', offline:'var(--text3)', error:'var(--red)', 'needs-repair':'var(--red)' };
   if(txt){ txt.textContent = labels[status]||status; txt.style.color = colors[status]||'var(--text3)'; }
 
   const hCard = document.getElementById('householdCard');
@@ -2466,6 +2569,7 @@ function setSyncStatus(status){
     if(hCard) hCard.style.display='none';
     if(nCard) nCard.style.display='flex';
   }
+  syncHouseholdManagementUI();
 }
 
 function updateLastSynced(){
@@ -2478,7 +2582,7 @@ function renderMembers(){
   const el = document.getElementById('membersList');
   if(!el) return;
   if(!householdMembers.length){
-    el.textContent = currentUser?'Loading household members…':'Sign in to view members.';
+    el.textContent = currentUser?'No approved household members found.':'Sign in to view members.';
     return;
   }
   el.innerHTML = householdMembers.map(member => {
@@ -2513,22 +2617,26 @@ async function loadHouseholdMembers(){
   const {data,error}=await sb.from('household_members').select('user_id,role,status,display_name')
     .eq('household_id',householdId).eq('status','approved');
   if(error){
-    console.warn('Could not load household members:',error.message);
+    const membersList=document.getElementById('membersList');
+    if(membersList) membersList.textContent='Could not load household members: '+error.message;
+    setHouseholdMessage('Household connected, but member details could not be loaded: '+error.message);
     setSyncStatus('error');
-    return;
+    return false;
   }
   householdMembers=data||[];
   const me=householdMembers.find(member=>member.user_id===currentUser.id);
   currentHouseholdRole=me?.role||'member';
   renderMembers();
+  return true;
 }
 
 async function generateHouseholdInvite(){
   if(!householdId||currentHouseholdRole!=='owner') return;
   const email=prompt('Invite email address');
   if(!email || !email.includes('@')) return;
-  const button=document.getElementById('generateInviteButton');
-  if(button) button.disabled=true;
+  const buttons=['generateInviteButton','moreGenerateInviteButton']
+    .map(id=>document.getElementById(id)).filter(Boolean);
+  buttons.forEach(button=>button.disabled=true);
   try{
     const {data,error}=await sb.rpc('create_household_invite',{
       p_household_id:householdId,p_email:email
@@ -2537,11 +2645,22 @@ async function generateHouseholdInvite(){
     pendingInviteCode=data;
     document.getElementById('inviteCodeValue').textContent=pendingInviteCode;
     document.getElementById('inviteCodePanel').style.display='block';
+    const result=document.getElementById('householdInviteResult');
+    if(result){
+      result.style.display='block';
+      result.textContent=`Invite for ${email}: ${pendingInviteCode} · Household ID: ${householdId} `;
+      const copy=document.createElement('button');
+      copy.className='btn btn-ghost';
+      copy.type='button';
+      copy.textContent='Copy invite';
+      copy.onclick=copyInviteCode;
+      result.appendChild(copy);
+    }
     showSyncToast('One-time invite created. Share it within 24 hours.');
   }catch(error){
-    showSyncToast('Could not create invite: '+error.message);
+    setHouseholdMessage('Could not create invite: '+error.message);
   }finally{
-    if(button) button.disabled=false;
+    buttons.forEach(button=>button.disabled=false);
   }
 }
 
@@ -2695,10 +2814,108 @@ function showSyncToast(msg){
 // ══════════ HOUSEHOLD SETUP ══════════
 function showHouseholdScreen(){
   updateAuthUI();
+  document.getElementById('onboardingMoreOptions').style.display='none';
+  document.getElementById('moreOptionsToggle').textContent='More options';
+  document.getElementById('moreOptionsToggle').setAttribute('aria-expanded','false');
   document.getElementById('householdScreen').style.display = 'flex';
 }
 function hideHouseholdScreen(){
   document.getElementById('householdScreen').style.display = 'none';
+}
+
+function showRecoveryKeyModal(setup){
+  pendingRecoverySetup=setup;
+  recoveryKeyWasCopied=false;
+  document.getElementById('recoveryKeyModalTitle').textContent=setup.stage==='input'?'Re-pair from recovery key':'Save your recovery details';
+  document.getElementById('recoveryInputStage').style.display=setup.stage==='input'?'block':'none';
+  document.getElementById('recoveryConfirmStage').style.display=setup.stage==='input'?'none':'block';
+  document.getElementById('recoveryHouseholdCodeValue').textContent=setup.householdCode||'Not retrievable; the household stores only a salted hash.';
+  document.getElementById('recoveryKeyValue').textContent=setup.recoveryKey||'';
+  document.getElementById('recoverySavedCheckbox').checked=false;
+  document.getElementById('recoveryCopyFeedback').textContent='';
+  document.getElementById('recoveryModalError').style.display='none';
+  document.getElementById('recoveryRetryButton').style.display='none';
+  document.getElementById('recoveryLocalButton').style.display='none';
+  document.getElementById('recoverySignInButton').style.display=setup.stage==='input'&&!currentUser?'inline-flex':'none';
+  document.getElementById('recoveryCancelButton').style.display=setup.stage==='input'?'inline-flex':'none';
+  document.getElementById('recoveryContinueButton').style.display=setup.stage==='input'?'none':'inline-flex';
+  document.getElementById('recoveryContinueButton').disabled=true;
+  document.getElementById('unlockRecoveryButton').disabled=false;
+  openModal('recoveryKeyModal');
+}
+
+function updateRecoveryContinueState(){
+  const saved=document.getElementById('recoverySavedCheckbox').checked;
+  document.getElementById('recoveryContinueButton').disabled=!(recoveryKeyWasCopied||saved);
+}
+
+async function copyRecoveryKey(){
+  const key=document.getElementById('recoveryKeyValue').textContent;
+  if(!key) return;
+  try{
+    await navigator.clipboard.writeText(key);
+    recoveryKeyWasCopied=true;
+    document.getElementById('recoveryCopyFeedback').textContent='Copied!';
+    updateRecoveryContinueState();
+  }catch(error){
+    document.getElementById('recoveryCopyFeedback').textContent='Copy was unavailable. Select the key and check the saved box to continue.';
+  }
+}
+
+function downloadRecoveryInfo(){
+  const code=document.getElementById('recoveryHouseholdCodeValue').textContent;
+  const key=document.getElementById('recoveryKeyValue').textContent;
+  const blob=new Blob([`ClearPath household recovery\nHousehold code: ${code}\nRecovery key: ${key}\n`],{type:'text/plain'});
+  const url=URL.createObjectURL(blob);
+  const anchor=document.createElement('a');
+  anchor.href=url;
+  anchor.download='clearpath-recovery-key.txt';
+  anchor.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function showRecoveryModalError(message,stage){
+  document.getElementById('recoveryModalError').textContent=message;
+  document.getElementById('recoveryModalError').style.display='block';
+  document.getElementById('recoveryRetryButton').style.display='inline-flex';
+  document.getElementById('recoveryLocalButton').style.display='inline-flex';
+  document.getElementById('recoveryCancelButton').style.display='none';
+  if(stage==='input') document.getElementById('recoveryInputStage').style.display='block';
+}
+
+function retryRecoverySetup(){
+  if(pendingRecoverySetup?.stage==='input') return repairFromRecovery();
+  return continueRecoverySetup();
+}
+
+function cancelRecoveryModal(){
+  if(pendingRecoverySetup?.stage!=='input') return;
+  closeModal('recoveryKeyModal');
+  document.getElementById('recoveryKeyInput').value='';
+  pendingRecoverySetup=null;
+}
+
+async function continueRecoverySetup(){
+  const setup=pendingRecoverySetup;
+  if(!setup) return;
+  const button=document.getElementById('recoveryContinueButton');
+  button.disabled=true;
+  try{
+    const connected=await connectToHousehold(setup.householdId,setup.role||'member');
+    if(!connected) throw new Error(lastHouseholdConnectionError||'Household sync could not be established.');
+    closeModal('recoveryKeyModal');
+    pendingRecoverySetup=null;
+    hideHouseholdScreen();
+    switchTab('dashboard');
+  }catch(error){
+    button.disabled=!(recoveryKeyWasCopied||document.getElementById('recoverySavedCheckbox').checked);
+    showRecoveryModalError(error.message,'confirm');
+  }
+}
+
+function continueRecoveryLocally(){
+  pendingRecoverySetup=null;
+  skipHousehold();
 }
 
 async function connectToHousehold(id, role){
@@ -2707,43 +2924,56 @@ async function connectToHousehold(id, role){
   currentHouseholdRole=role||'member';
   localStorage.setItem('clearpath_household',householdId);
   setSyncStatus('syncing');
+  lastHouseholdConnectionError='';
 
   try{
-    const {data:devices,error:deviceError}=await sb.from('household_devices').select('id,status')
-      .eq('household_id',householdId).eq('user_id',currentUser.id).eq('status','approved').order('created_at',{ascending:false}).limit(1);
-    if(deviceError) throw deviceError;
-    const device=devices?.[0];
-    if(device){
+    if(!householdKey){
+      const {data:devices,error:deviceError}=await sb.from('household_devices').select('id,status')
+        .eq('household_id',householdId).eq('user_id',currentUser.id).eq('status','approved').order('created_at',{ascending:false}).limit(1);
+      if(deviceError) throw deviceError;
+      const device=devices?.[0];
+      if(!device) throw new Error('This device is not approved for the household. Ask the owner to approve it.');
       const {data:wrapped,error:wrapError}=await sb.from('household_wrapped_keys').select('*')
         .eq('household_id',householdId).eq('device_id',device.id).order('key_version',{ascending:false}).limit(1).maybeSingle();
       if(wrapError) throw wrapError;
-      if(wrapped) await secureUnwrapKey(wrapped);
+      if(!wrapped) throw new Error('No wrapped household key was found for this device.');
+      await secureUnwrapKey(wrapped);
     }
   }catch(error){
-    setSyncStatus('error');
-    setHouseholdMessage('Your encrypted household key could not be loaded: '+error.message);
+    lastHouseholdConnectionError='Your encrypted household key could not be loaded: '+error.message;
+    setSyncStatus('needs-repair');
+    setHouseholdMessage(lastHouseholdConnectionError);
     return false;
   }
 
   const loaded=await pullFromCloud();
   if(loaded===null){
-    setHouseholdMessage('You were added to the household, but its budget could not be loaded. Check your connection and try again.');
+    lastHouseholdConnectionError='Household data could not be loaded. Check your connection and retry.';
+    setHouseholdMessage(lastHouseholdConnectionError);
     return false;
   }
   if(!loaded){
     const saved=await save();
     if(!saved){
-      setHouseholdMessage('Household created, but the budget could not be synced. Check your connection and reopen the app to retry.');
+      lastHouseholdConnectionError='Household data could not be synced. Check your connection and retry.';
+      setHouseholdMessage(lastHouseholdConnectionError);
       return false;
     }
   }
 
   await loadHouseholdMembers();
   subscribeToHousehold();
+  householdNotice='';
+  updateAuthUI();
   hideHouseholdScreen();
   renderAll();
   renderGoals();
   return true;
+}
+
+function generateHouseholdCode(){
+  const words=['maple','cedar','river','sunset','harbor','willow','meadow','copper','pebble','garden','orbit','stone'];
+  return Array.from({length:4},()=>words[crypto.getRandomValues(new Uint32Array(1))[0]%words.length]).join('-');
 }
 
 async function createHousehold(){
@@ -2751,15 +2981,18 @@ async function createHousehold(){
     setHouseholdMessage('Sign in before creating a household.');
     return;
   }
+  const button=document.getElementById('createHouseholdButton');
+  if(button) button.disabled=true;
+  let code=document.getElementById('newHouseholdCodeInput')?.value.trim()||'';
+  if(!code) code=generateHouseholdCode();
+  if(code.length<10){
+    setHouseholdMessage('Household code must be at least 10 characters.');
+    if(button) button.disabled=false;
+    return;
+  }
   setHouseholdMessage('Creating your secure household…');
+  let recoveryKey='';
   try{
-    let code=prompt('Choose a household code (minimum 10 characters), or leave blank to generate a 4-word code.');
-    if(!code){
-      const words=['maple','cedar','river','sunset','harbor','willow','meadow','copper','pebble','garden','orbit','stone'];
-      code=Array.from({length:4},()=>words[Math.floor(Math.random()*words.length)]).join('-');
-      alert('Your household code is:\n\n'+code+'\n\nShare it separately from invite links.');
-    }
-    if(code.trim().length<10){ setHouseholdMessage('Household code must be at least 10 characters.'); return; }
     const {data,error}=await sb.rpc('create_household',{p_name:'Household',p_code:code});
     if(error) throw error;
     householdId=String(data);
@@ -2776,8 +3009,7 @@ async function createHousehold(){
       household_id:householdId,device_id:device.id,key_version:1,iv:wrap.iv,ciphertext:wrap.ciphertext
     });
     if(wrapError) throw wrapError;
-    const recoveryBytes=crypto.getRandomValues(new Uint8Array(32));
-    const recoveryKey=secureB64(recoveryBytes).replace(/=.*/,'');
+    recoveryKey=secureB64(crypto.getRandomValues(new Uint8Array(32))).replace(/=.*/,'');
     const recoverySalt=crypto.getRandomValues(new Uint8Array(16));
     const recoveryMaterial=await crypto.subtle.importKey('raw',new TextEncoder().encode(recoveryKey),{name:'PBKDF2'},false,['deriveBits','deriveKey']);
     const recoveryHash=await crypto.subtle.deriveBits({name:'PBKDF2',salt:recoverySalt,iterations:210000,hash:'SHA-256'},recoveryMaterial,256);
@@ -2788,15 +3020,28 @@ async function createHousehold(){
     const recoveryIV=crypto.getRandomValues(new Uint8Array(12));
     const householdRaw=await crypto.subtle.exportKey('raw',key);
     const recoveryCiphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv:recoveryIV},recoveryWrappingKey,householdRaw);
-    await sb.rpc('store_household_recovery',{
+    const {error:recoveryError}=await sb.rpc('store_household_recovery',{
       p_household_id:householdId,p_salt:secureB64(recoverySalt),p_hash:secureB64(recoveryHash),
       p_iv:secureB64(recoveryIV),p_ciphertext:secureB64(recoveryCiphertext)
     });
-    alert('Recovery key (shown once):\n\n'+recoveryKey+'\n\nStore this safely. It does not replace your household code.');
-    localStorage.setItem('clearpath_household',householdId);
-    await connectToHousehold(householdId,'owner');
+    if(recoveryError) throw recoveryError;
+    currentHouseholdRole='owner';
+    householdNotice='';
+    updateAuthUI();
+    showRecoveryKeyModal({
+      stage:'confirm',type:'create',householdId,role:'owner',householdCode:code,recoveryKey
+    });
   }catch(error){
     setHouseholdMessage('Could not create household: '+error.message);
+    if(householdId && householdKey && recoveryKey){
+      currentHouseholdRole='owner';
+      showRecoveryKeyModal({
+        stage:'confirm',type:'create',householdId,role:'owner',householdCode:code,recoveryKey
+      });
+      showRecoveryModalError('Household created, but setup needs another try: '+error.message,'confirm');
+    }
+  }finally{
+    if(button) button.disabled=false;
   }
 }
 
@@ -2805,25 +3050,27 @@ async function joinHousehold(){
     setHouseholdMessage('Sign in before using an invite.');
     return;
   }
+  const inviteHousehold=document.getElementById('joinHouseholdIdInput').value.trim();
   const token=document.getElementById('hsCodeInput').value.trim();
   const householdCode=document.getElementById('hsJoinCodeInput').value;
-  if(!token || householdCode.trim().length<10){
-    setHouseholdMessage('Enter the invite token and household code.');
+  if(!inviteHousehold || !token || householdCode.trim().length<10){
+    setHouseholdMessage('Enter the household ID, invite token, and household code.');
     return;
   }
   setHouseholdMessage('Checking invite and household code…');
   try{
-    const inviteHousehold=prompt('Enter the household ID shared by the owner.');
-    if(!inviteHousehold) return;
-    householdId=inviteHousehold;
     const publicKey=await securePublicKey();
     const {data,error}=await sb.rpc('consume_household_invite',{
       p_household_id:inviteHousehold,p_token:token,p_code:householdCode,
       p_device_name:navigator.platform||'Device',p_public_key:publicKey
     });
     if(error) throw error;
+    currentSyncStatus='pending-approval';
+    const status=document.getElementById('householdStatusLabel');
+    if(status) status.textContent='Needs Approval';
     setHouseholdMessage('Invite accepted. Waiting for the owner to approve this device.');
     showSyncToast('Waiting for owner approval');
+    document.getElementById('joinHouseholdIdInput').value='';
     document.getElementById('hsCodeInput').value='';
     document.getElementById('hsJoinCodeInput').value='';
   }catch(error){
@@ -2853,10 +3100,24 @@ async function approvePendingDevices(){
 }
 
 async function repairFromRecovery(){
-  if(!currentUser){ setHouseholdMessage('Sign in before re-pairing.'); return; }
-  const id=prompt('Household ID');
-  const recoveryKey=prompt('Recovery key');
-  if(!id||!recoveryKey) return;
+  if(pendingRecoverySetup?.stage!=='input'){
+    showRecoveryKeyModal({stage:'input',type:'recovery'});
+    return;
+  }
+  if(!currentUser){
+    showRecoveryModalError('Sign in first, then reopen Household Sync and enter your recovery details.','input');
+    document.getElementById('recoverySignInButton').style.display='inline-flex';
+    return;
+  }
+  const id=document.getElementById('recoveryHouseholdIdInput').value.trim();
+  const recoveryKey=document.getElementById('recoveryKeyInput').value.trim();
+  if(!id||!recoveryKey){
+    showRecoveryModalError('Enter both the household ID and recovery key.','input');
+    return;
+  }
+  const button=document.getElementById('unlockRecoveryButton');
+  button.disabled=true;
+  document.getElementById('recoveryModalError').style.display='none';
   try{
     const {data:saltRows,error:saltError}=await sb.rpc('get_household_recovery_salt',{p_household_id:id});
     if(saltError) throw saltError;
@@ -2884,23 +3145,48 @@ async function repairFromRecovery(){
       public_key:publicKey,status:'approved',approved_at:new Date().toISOString()
     }).select('id').single();
     if(deviceError) throw deviceError;
-    const wrap=await secureWrapKey(publicKey);
-    await sb.from('household_wrapped_keys').insert({
+    const {data:owner,error:ownerError}=await sb.from('household_members').select('user_id')
+      .eq('household_id',id).eq('role','owner').eq('status','approved').maybeSingle();
+    if(ownerError) throw ownerError;
+    const {data:ownerDevice,error:ownerDeviceError}=await sb.from('household_devices').select('public_key')
+      .eq('household_id',id).eq('user_id',owner?.user_id).eq('status','approved').limit(1).maybeSingle();
+    if(ownerDeviceError) throw ownerDeviceError;
+    if(!ownerDevice?.public_key) throw new Error('The household owner key is unavailable.');
+    const wrap=await secureWrapKey(ownerDevice.public_key);
+    const {error:wrapError}=await sb.from('household_wrapped_keys').insert({
       household_id:id,device_id:device.id,key_version:1,iv:wrap.iv,ciphertext:wrap.ciphertext
     });
-    localStorage.setItem('clearpath_household',id);
-    await connectToHousehold(id,'member');
+    if(wrapError) throw wrapError;
+    const {data:membership,error:membershipError}=await sb.from('household_members').select('role')
+      .eq('household_id',id).eq('user_id',currentUser.id).eq('status','approved').maybeSingle();
+    if(membershipError) throw membershipError;
+    pendingRecoverySetup={
+      stage:'confirm',type:'recovery',householdId:id,role:membership?.role||'member',
+      householdCode:'The existing code cannot be recovered. It is stored only as a salted hash.',
+      recoveryKey
+    };
+    householdNotice='';
+    updateAuthUI();
+    showRecoveryKeyModal(pendingRecoverySetup);
   }catch(error){
-    setHouseholdMessage('Re-pair failed: '+error.message);
+    showRecoveryModalError('Could not unlock household: '+error.message,'input');
+  }finally{
+    button.disabled=false;
   }
 }
 
 function skipHousehold(){
   localStorage.setItem('clearpath_household', '__local__');
   householdId = null;
+  householdKey=null;
   householdMembers=[];
+  pendingRecoverySetup=null;
+  if(syncChannel){syncChannel.unsubscribe();syncChannel=null;}
+  stopPresence();
+  closeModal('recoveryKeyModal');
   hideHouseholdScreen();
   setSyncStatus('offline');
+  switchTab('dashboard');
 }
 
 async function regenerateHouseholdCode(){
@@ -2985,6 +3271,9 @@ async function resumeSavedHousehold(){
     } else if(saved&&!currentUser){
       setHouseholdMessage('Sign in with the Google account that belongs to this household.');
       showHouseholdScreen();
+    } else if(currentUser){
+      setSyncStatus('offline');
+      hideHouseholdScreen();
     } else {
       showHouseholdScreen();
     }
@@ -3015,7 +3304,7 @@ function syncThemeToggle(){
   document.getElementById('themeToggleText').textContent=isDark?'Light mode':'Dark mode';
   button.setAttribute('aria-label',isDark?'Switch to light mode':'Switch to dark mode');
   button.setAttribute('aria-pressed',String(isDark));
-  document.querySelector('meta[name="theme-color"]').content=isDark?'#111318':'#F5F6F8';
+  document.querySelector('meta[name="theme-color"]').content=isDark?'#0F172A':'#F5F6F8';
 }
 function toggleTheme(){
   const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';
@@ -3046,7 +3335,12 @@ function switchTab(name){
 function openModal(id){ document.getElementById(id).classList.add('open'); document.body.style.overflow='hidden'; }
 function closeModal(id){ document.getElementById(id).classList.remove('open'); document.body.style.overflow=''; }
 document.querySelectorAll('.modal-overlay').forEach(m=>{
-  m.addEventListener('click', e=>{ if(e.target===m){ m.classList.remove('open'); document.body.style.overflow=''; } });
+  m.addEventListener('click', e=>{
+    if(e.target!==m) return;
+    if(m.id==='recoveryKeyModal') return;
+    m.classList.remove('open');
+    document.body.style.overflow='';
+  });
 });
 let formToastTimer;
 function showFormToast(message){
@@ -3073,13 +3367,58 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape') return;
   const activeModal=document.querySelector('.modal-overlay.open');
-  if(activeModal){ closeModal(activeModal.id); return; }
+  if(activeModal){
+    if(activeModal.id!=='recoveryKeyModal') closeModal(activeModal.id);
+    else cancelRecoveryModal();
+    return;
+  }
   closeQuickAddMenu();
 });
 
 // ══════════ METHODS ══════════
 function showMethodsPage(){ document.querySelector('.more-grid').style.display='none'; document.getElementById('methodsSection').style.display='block'; }
 function hideMethodsPage(){ document.querySelector('.more-grid').style.display='grid'; document.getElementById('methodsSection').style.display='none'; }
+function showHouseholdPage(){
+  document.querySelector('.more-grid').style.display='none';
+  document.getElementById('methodsSection').style.display='none';
+  document.getElementById('householdSetupSection').style.display='block';
+  syncHouseholdManagementUI();
+}
+function hideHouseholdPage(){
+  document.querySelector('.more-grid').style.display='grid';
+  document.getElementById('householdSetupSection').style.display='none';
+}
+function toggleOnboardingOptions(){
+  const options=document.getElementById('onboardingMoreOptions');
+  const toggle=document.getElementById('moreOptionsToggle');
+  const expanded=options.style.display==='none';
+  options.style.display=expanded?'block':'none';
+  toggle.setAttribute('aria-expanded',String(expanded));
+  toggle.textContent=expanded?'Fewer options':'More options';
+}
+function openHouseholdManagementFromWelcome(){
+  hideHouseholdScreen();
+  switchTab('more');
+  showHouseholdPage();
+}
+function syncHouseholdManagementUI(){
+  const connected=!!householdId && householdId!=='__local__';
+  const status=document.getElementById('householdStatusLabel');
+  const create=document.getElementById('householdCreateActions');
+  const join=document.getElementById('householdJoinActions');
+  const auth=document.getElementById('householdAuthActions');
+  const owner=document.getElementById('householdOwnerActions');
+  const leave=document.getElementById('leaveHouseholdFromMore');
+  if(status){
+    const labels={online:'Connected',syncing:'Syncing',offline:'Local Only',error:'Sync unavailable','needs-repair':'Needs Re-pair','pending-approval':'Needs Approval'};
+    status.textContent=labels[currentSyncStatus]||(!connected?'Local Only':'Connected');
+  }
+  if(create) create.style.display=connected?'none':'block';
+  if(join) join.style.display=connected?'none':'block';
+  if(auth) auth.style.display=currentUser?'none':'block';
+  if(owner) owner.style.display=connected&&currentHouseholdRole==='owner'?'block':'none';
+  if(leave) leave.style.display=connected&&currentHouseholdRole!=='owner'?'block':'none';
+}
 
 // ══════════ HELPERS ══════════
 function fmt(n){ return '$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0}); }

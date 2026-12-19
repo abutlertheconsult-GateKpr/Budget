@@ -1,11 +1,19 @@
-const CACHE = 'clearpath-v10';
+const CACHE = 'clearpath-v11';
 const ASSETS = [
   '/Budget/',
   '/Budget/index.html',
-  '/Budget/manifest.json',
-  '/Budget/apple-touch-icon.png?v=3',
-  '/Budget/icon-192.png?v=3',
-  '/Budget/icon-512.png?v=3'
+  '/Budget/manifest.json?v=14',
+  '/Budget/favicon.ico?v=14',
+  '/Budget/favicon.svg?v=14',
+  '/Budget/favicon-16.png?v=14',
+  '/Budget/favicon-32.png?v=14',
+  '/Budget/favicon-48.png?v=14',
+  '/Budget/apple-touch-icon.png?v=14',
+  '/Budget/icon-192.png?v=14',
+  '/Budget/icon-512.png?v=14',
+  '/Budget/icon-maskable-512.png?v=14',
+  '/Budget/clearpath-brand-lockup.svg?v=1',
+  '/Budget/clearpath-mark.svg?v=1'
 ];
 
 self.addEventListener('install', e => {
