@@ -2195,7 +2195,7 @@ async function secureSetHouseholdKey(key,version){
 async function secureWrapKey(targetPublicKeyB64){
   if(!householdKey) throw new Error('Household encryption key is unavailable.');
   const pair=await secureGetDevicePair();
-  const targetPublic=await crypto.subtle.importKey('raw',secureUnb64(targetPublicKeyB64),{name:'ECDH',namedCurve:'P-256'},false,['deriveBits']);
+  const targetPublic=await crypto.subtle.importKey('raw',secureUnb64(targetPublicKeyB64),{name:'ECDH',namedCurve:'P-256'},false,[]);
   const shared=await crypto.subtle.deriveBits({name:'ECDH',public:targetPublic},pair.privateKey,256);
   const saltBytes=new TextEncoder().encode(householdId+'|'+APP_ADAPTER.appId+'|device-wrap');
   const wrapBase=await crypto.subtle.importKey('raw',shared,{name:'HKDF'},false,['deriveKey']);
@@ -2219,7 +2219,7 @@ async function secureUnwrapKey(wrapped){
     .eq('household_id',householdId).eq('user_id',ownerMember.data?.user_id).eq('status','approved').limit(1).maybeSingle();
   if(ownerDevice.error) throw ownerDevice.error;
   if(!ownerDevice.data?.public_key) throw new Error('The household owner key is unavailable.');
-  const ownerPublic=await crypto.subtle.importKey('raw',secureUnb64(ownerDevice.data.public_key),{name:'ECDH',namedCurve:'P-256'},false,['deriveBits']);
+  const ownerPublic=await crypto.subtle.importKey('raw',secureUnb64(ownerDevice.data.public_key),{name:'ECDH',namedCurve:'P-256'},false,[]);
   const shared=await crypto.subtle.deriveBits({name:'ECDH',public:ownerPublic},pair.privateKey,256);
   const saltBytes=new TextEncoder().encode(householdId+'|'+APP_ADAPTER.appId+'|device-wrap');
   const wrapBase=await crypto.subtle.importKey('raw',shared,{name:'HKDF'},false,['deriveKey']);
