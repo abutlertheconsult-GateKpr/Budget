@@ -479,6 +479,29 @@ html, body {
 }
 .modal-body { padding: 20px; }
 .modal-footer { padding: 12px 20px 20px; display: flex; gap: 10px; }
+.btn-primary.btn-danger { background: var(--red); border-color: var(--red); color: #fff; }
+#appDialogModal, #deviceApprovalModal { align-items: center; padding: 24px; }
+#appDialogModal .modal-sheet, #deviceApprovalModal .modal-sheet {
+  border-radius: 24px;
+  transform: translateY(12px);
+}
+#appDialogModal.open .modal-sheet, #deviceApprovalModal.open .modal-sheet { transform: translateY(0); }
+.app-dialog-message { color: var(--text2); font-size: 14px; line-height: 1.6; white-space: pre-line; }
+.device-approval-list { display: grid; gap: 8px; }
+.device-approval-item {
+  display: flex; align-items: flex-start; gap: 11px;
+  padding: 12px; border: 1px solid var(--border2); border-radius: 12px;
+  background: var(--bg3); cursor: pointer;
+}
+.device-approval-item input { margin-top: 3px; accent-color: var(--green); }
+.device-approval-item-name { color: var(--text); font-size: 13px; font-weight: 700; }
+.device-approval-item-status { color: var(--text3); font-size: 11px; margin-top: 3px; }
+@media (max-width: 600px) {
+  #appDialogModal, #deviceApprovalModal { align-items: flex-end; padding: 0; }
+  #appDialogModal .modal-sheet, #deviceApprovalModal .modal-sheet {
+    border-radius: 24px 24px 0 0;
+  }
+}
 
 /* ═══ FORM ═══ */
 .form-group { margin-bottom: 16px; }
@@ -1841,9 +1864,6 @@ html, body { background: var(--bg); color: var(--text); }
         <button id="leaveHouseholdButton" onclick="leaveHousehold()" style="flex:1;padding:9px;background:rgba(255,95,95,0.08);border:1px solid rgba(255,95,95,0.2);border-radius:10px;color:var(--red);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;display:none">
           Leave Household
         </button>
-        <button onclick="signOutWithGoogle()" style="flex:1;padding:9px;background:var(--bg2);border:1px solid var(--border2);border-radius:10px;color:var(--text2);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">
-          Sign out
-        </button>
       </div>
     </div>
 
@@ -1891,6 +1911,9 @@ html, body { background: var(--bg); color: var(--text); }
       </button>
     </div>
     <div id="backupStatus" style="font-size:11px;text-align:center;margin-top:8px;min-height:16px;color:var(--green)"></div>
+    <button id="panelSignOutButton" type="button" onclick="signOutWithGoogle()" style="display:none;width:100%;margin-top:8px;padding:10px;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;color:var(--text2);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">
+      Sign out
+    </button>
   </div>
 </div>
 
@@ -2237,6 +2260,55 @@ html, body { background: var(--bg); color: var(--text); }
   </div>
 </div>
 
+<div class="modal-overlay" id="deviceApprovalModal">
+  <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="deviceApprovalTitle">
+    <div class="modal-handle"></div>
+    <div class="modal-title-bar">
+      <div class="modal-title" id="deviceApprovalTitle">Approve household devices</div>
+      <button class="modal-close-btn" type="button" onclick="closeModal('deviceApprovalModal')" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="form-hint" id="deviceApprovalMessage">Choose which devices to approve or repair key sharing for.</p>
+      <div class="device-approval-list" id="deviceApprovalList"></div>
+      <div id="deviceApprovalError" class="recovery-key-error" role="alert" style="display:none"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" type="button" onclick="closeModal('deviceApprovalModal')">Cancel</button>
+      <button class="btn btn-primary" id="deviceApprovalActionButton" type="button" onclick="processPendingDeviceApprovals()">Approve selected</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="appDialogModal">
+  <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="appDialogTitle" aria-describedby="appDialogMessage">
+    <div class="modal-handle"></div>
+    <div class="modal-title-bar">
+      <div class="modal-title" id="appDialogTitle">ClearPath</div>
+      <button class="modal-close-btn" type="button" onclick="resolveAppDialog(null)" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="app-dialog-message" id="appDialogMessage"></div>
+      <div class="form-group" id="appDialogInputGroup" style="display:none;margin-top:16px">
+        <label class="form-label" id="appDialogInputLabel" for="appDialogInput"></label>
+        <input class="form-input" id="appDialogInput" type="text">
+        <div class="recovery-key-error" id="appDialogInputError" role="alert" style="display:none"></div>
+      </div>
+      <div id="appDialogCopyGroup" style="display:none;margin-top:16px">
+        <label class="form-label" for="appDialogCopyValue">Household code</label>
+        <div style="display:flex;gap:8px">
+          <input class="form-input" id="appDialogCopyValue" type="text" readonly style="flex:1;min-width:0">
+          <button class="btn btn-ghost" type="button" onclick="copyAppDialogValue()">Copy</button>
+        </div>
+        <div id="appDialogCopyFeedback" class="household-setup-status" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="appDialogCancelButton" type="button" onclick="resolveAppDialog(null)">Cancel</button>
+      <button class="btn btn-primary" id="appDialogConfirmButton" type="button" onclick="confirmAppDialog()">OK</button>
+    </div>
+  </div>
+</div>
+
 <div id="update-banner" class="update-banner" hidden>
   <span style="font-size:18px">🔄</span>
   <span id="update-banner-text" class="update-banner-text">A new version is available.</span>
@@ -2496,12 +2568,14 @@ function getSignedInDisplayName(){
 function updateAuthUI(){
   const status=document.getElementById('authStatus');
   const authActions=document.getElementById('householdAuthActions');
+  const panelSignOut=document.getElementById('panelSignOutButton');
   if(status){
     status.textContent=householdNotice|| (currentUser
       ? 'Signed in as '+getSignedInDisplayName()+'.'
       : 'Sign in to create or join a synced household.');
   }
   if(authActions) authActions.style.display=currentUser?'none':'block';
+  if(panelSignOut) panelSignOut.style.display=currentUser?'block':'none';
   syncHouseholdManagementUI();
 }
 
@@ -2584,6 +2658,9 @@ let pendingHouseholdUserId = localStorage.getItem('clearpath_pending_household_u
 let pendingHouseholdPollTimer = null;
 let pendingHouseholdPollBusy = false;
 let pendingHouseholdRetryAvailable = false;
+let pendingDeviceApprovals = [];
+let pendingDeviceApprovalWrappedIds = new Set();
+let pendingDeviceApprovalProcessing = false;
 let syncChannel = null;
 let isSyncing = false;
 
@@ -2684,8 +2761,14 @@ async function loadHouseholdMembers(){
 
 async function generateHouseholdInvite(){
   if(!householdId||currentHouseholdRole!=='owner') return;
-  const email=prompt('Invite email address');
-  if(!email || !email.includes('@')) return;
+  const email=await appPrompt('Enter the email address that will sign in to join this household.',{
+    title:'Invite someone',label:'Email address',type:'email',required:true,confirmText:'Create invite'
+  });
+  if(email===null) return;
+  if(!email.includes('@')){
+    await appAlert('Enter a valid email address.','Invalid email');
+    return;
+  }
   const buttons=['generateInviteButton','moreGenerateInviteButton']
     .map(id=>document.getElementById(id)).filter(Boolean);
   buttons.forEach(button=>button.disabled=true);
@@ -3243,30 +3326,114 @@ async function approvePendingDevices(){
     showSyncToast('No pending devices. Household members refreshed.');
     return;
   }
-  if(!householdKey){ showSyncToast('Unlock the household before approving devices.'); return; }
-  for(const device of needingSetup){
-    const action=device.status==='pending'?'Approve':'Repair key sharing for';
-    if(!confirm(`${action} device "${device.name||'Device'}"?`)) continue;
-    try{
-      const wrap=wrappedDeviceIds.has(device.id)?null:await secureWrapKey(device.public_key);
-      if(device.status==='pending'){
-        const {error:approveError}=await sb.rpc('approve_household_device',{p_device_id:device.id});
-        if(approveError) throw approveError;
-      }
-      if(wrap){
-        const {error:wrapError}=await sb.from('household_wrapped_keys').upsert({
-          household_id:householdId,device_id:device.id,key_version:householdKeyVersion,
-          iv:wrap.iv,ciphertext:wrap.ciphertext
-        },{onConflict:'household_id,device_id,key_version'});
-        if(wrapError) throw wrapError;
-        wrappedDeviceIds.add(device.id);
-      }
-      showSyncToast(device.status==='pending'?'Device approved and encryption key shared':'Encryption key shared with approved device');
-    }catch(error){
-      showSyncToast(`Could not finish setup for ${device.name||'device'}: ${error.message}`);
-    }
+  if(!householdKey){
+    await appAlert('Unlock the household before approving devices.','Household locked');
+    return;
   }
-  await loadHouseholdMembers();
+  pendingDeviceApprovals=needingSetup;
+  pendingDeviceApprovalWrappedIds=wrappedDeviceIds;
+  renderPendingDeviceApprovalList();
+  document.getElementById('deviceApprovalMessage').textContent='Select the devices to approve or repair key sharing for.';
+  document.getElementById('deviceApprovalError').style.display='none';
+  document.getElementById('deviceApprovalActionButton').textContent='Approve selected';
+  openModal('deviceApprovalModal');
+}
+
+function renderPendingDeviceApprovalList(){
+  const list=document.getElementById('deviceApprovalList');
+  list.textContent='';
+  pendingDeviceApprovals.forEach(device=>{
+    const row=document.createElement('label');
+    row.className='device-approval-item';
+    const checkbox=document.createElement('input');
+    checkbox.type='checkbox';
+    checkbox.value=device.id;
+    checkbox.checked=true;
+    const details=document.createElement('span');
+    details.style.minWidth='0';
+    const name=document.createElement('span');
+    name.className='device-approval-item-name';
+    name.textContent=device.name||'Unnamed device';
+    const status=document.createElement('span');
+    status.className='device-approval-item-status';
+    status.textContent=device.setupError||(
+      device.status==='pending'
+        ? 'Waiting for approval'
+        : 'Approved · encryption key needs repair'
+    );
+    if(device.setupError) status.style.color='var(--red)';
+    details.append(name,status);
+    row.append(checkbox,details);
+    list.appendChild(row);
+  });
+}
+
+async function processPendingDeviceApprovals(){
+  const list=document.getElementById('deviceApprovalList');
+  const selectedIds=new Set(Array.from(list.querySelectorAll('input[type="checkbox"]:checked')).map(input=>input.value));
+  const selected=pendingDeviceApprovals.filter(device=>selectedIds.has(device.id));
+  const errorElement=document.getElementById('deviceApprovalError');
+  if(!selected.length){
+    errorElement.textContent='Select at least one device.';
+    errorElement.style.display='block';
+    return;
+  }
+  const action=document.getElementById('deviceApprovalActionButton');
+  const cancel=document.querySelector('#deviceApprovalModal .modal-footer .btn-ghost');
+  const close=document.querySelector('#deviceApprovalModal .modal-close-btn');
+  pendingDeviceApprovalProcessing=true;
+  action.disabled=true;
+  if(cancel) cancel.disabled=true;
+  if(close) close.disabled=true;
+  errorElement.style.display='none';
+  document.getElementById('deviceApprovalMessage').textContent='Updating selected devices…';
+  try{
+    for(const device of selected){
+      try{
+        const wrap=pendingDeviceApprovalWrappedIds.has(device.id)?null:await secureWrapKey(device.public_key);
+        if(device.status==='pending'){
+          const {error:approveError}=await sb.rpc('approve_household_device',{p_device_id:device.id});
+          if(approveError) throw approveError;
+          device.status='approved';
+        }
+        if(wrap){
+          const {error:wrapError}=await sb.from('household_wrapped_keys').upsert({
+            household_id:householdId,device_id:device.id,key_version:householdKeyVersion,
+            iv:wrap.iv,ciphertext:wrap.ciphertext
+          },{onConflict:'household_id,device_id,key_version'});
+          if(wrapError) throw wrapError;
+          pendingDeviceApprovalWrappedIds.add(device.id);
+        }
+        pendingDeviceApprovals=pendingDeviceApprovals.filter(item=>item.id!==device.id);
+      }catch(error){
+        device.setupError='Could not finish setup: '+error.message;
+      }
+    }
+    await loadHouseholdMembers();
+  }catch(error){
+    errorElement.textContent='Could not refresh household members: '+error.message;
+    errorElement.style.display='block';
+    document.getElementById('deviceApprovalMessage').textContent='Device changes may have completed, but the member list could not be refreshed.';
+    renderPendingDeviceApprovalList();
+    return;
+  }finally{
+    pendingDeviceApprovalProcessing=false;
+    action.disabled=false;
+    if(cancel) cancel.disabled=false;
+    if(close) close.disabled=false;
+  }
+  if(!pendingDeviceApprovals.length){
+    closeModal('deviceApprovalModal');
+    showSyncToast('Selected household devices are ready.');
+    return;
+  }
+  renderPendingDeviceApprovalList();
+  document.getElementById('deviceApprovalMessage').textContent='Some devices still need attention. You can retry the selected devices or close this dialog.';
+  errorElement.textContent=pendingDeviceApprovals.some(device=>device.setupError)
+    ? 'One or more devices could not be updated. Review their messages and retry.'
+    : 'Unselected devices still need approval or key sharing.';
+  errorElement.style.display='block';
+  action.textContent='Retry selected';
 }
 
 async function repairFromRecovery(){
@@ -3362,27 +3529,49 @@ function skipHousehold(){
 
 async function regenerateHouseholdCode(){
   if(!householdId||currentHouseholdRole!=='owner') return;
-  let code=prompt('Enter a new household code (minimum 10 characters), or leave blank to generate one.');
+  let code=await appPrompt('Enter a new household code, or leave it blank to generate one automatically.',{
+    title:'Regenerate household code',
+    label:'New household code',
+    placeholder:'Leave blank to generate automatically',
+    confirmText:'Regenerate code'
+  });
+  if(code===null) return;
   if(!code){
     const words=['maple','cedar','river','sunset','harbor','willow','meadow','copper','pebble','garden','orbit','stone'];
     code=Array.from({length:4},()=>words[Math.floor(Math.random()*words.length)]).join('-');
   }
-  if(code.trim().length<10){ showSyncToast('Household code must be at least 10 characters'); return; }
-  const {error}=await sb.rpc('regenerate_household_code',{p_household_id:householdId,p_code:code});
-  if(error){ showSyncToast(error.message); return; }
-  alert('New household code set:\n\n'+code+'\n\nShare it separately from invite links. Existing devices keep access.');
+  code=code.trim();
+  if(code.length<10){
+    await appAlert('Household code must be at least 10 characters.','Code too short');
+    return;
+  }
+  try{
+    const {error}=await sb.rpc('regenerate_household_code',{p_household_id:householdId,p_code:code});
+    if(error) throw error;
+  }catch(error){
+    await appAlert('Could not regenerate the household code: '+error.message,'Could not update code');
+    return;
+  }
+  await showAppDialog({
+    title:'Household code updated',
+    message:'Share this code separately from invite links. Existing devices keep access.',
+    copyText:code,
+    confirmText:'Done'
+  });
 }
 
 async function leaveHousehold(){
   if(!householdId||!currentUser) return;
-  if(!confirm('Leave this household?\n\nYour local data remains on this device. You will need a new invite to rejoin.')) return;
+  if(!await appConfirm('Your local data remains on this device. You will need a new invite to rejoin.',{
+    title:'Leave household',confirmText:'Leave household',danger:true
+  })) return;
   try{
     const {error}=await sb.rpc('leave_household',{
       p_household_id:householdId
     });
     if(error) throw error;
   }catch(error){
-    alert('Could not leave household: '+error.message);
+    await appAlert('Could not leave household: '+error.message,'Could not leave household');
     return;
   }
   if(syncChannel){ syncChannel.unsubscribe(); syncChannel = null; }
@@ -3519,15 +3708,121 @@ function switchTab(name){
 }
 
 // ══════════ MODALS ══════════
-function openModal(id){ document.getElementById(id).classList.add('open'); document.body.style.overflow='hidden'; }
-function closeModal(id){ document.getElementById(id).classList.remove('open'); document.body.style.overflow=''; }
+function updateModalScrollLock(){
+  document.body.style.overflow=document.querySelector('.modal-overlay.open')?'hidden':'';
+}
+function openModal(id){
+  document.getElementById(id).classList.add('open');
+  updateModalScrollLock();
+}
+function closeModal(id){
+  if(id==='deviceApprovalModal'&&pendingDeviceApprovalProcessing) return;
+  document.getElementById(id).classList.remove('open');
+  updateModalScrollLock();
+}
 document.querySelectorAll('.modal-overlay').forEach(m=>{
   m.addEventListener('click', e=>{
     if(e.target!==m) return;
     if(m.id==='recoveryKeyModal') return;
+    if(m.id==='deviceApprovalModal'&&pendingDeviceApprovalProcessing) return;
+    if(m.id==='appDialogModal'){
+      resolveAppDialog(null);
+      return;
+    }
     m.classList.remove('open');
-    document.body.style.overflow='';
+    updateModalScrollLock();
   });
+});
+let appDialogResolver=null;
+function showAppDialog(options={}){
+  if(appDialogResolver) resolveAppDialog(null);
+  const modal=document.getElementById('appDialogModal');
+  const inputGroup=document.getElementById('appDialogInputGroup');
+  const input=document.getElementById('appDialogInput');
+  const copyGroup=document.getElementById('appDialogCopyGroup');
+  const cancel=document.getElementById('appDialogCancelButton');
+  const confirm=document.getElementById('appDialogConfirmButton');
+  document.getElementById('appDialogTitle').textContent=options.title||'ClearPath';
+  document.getElementById('appDialogMessage').textContent=options.message||'';
+  document.getElementById('appDialogInputError').style.display='none';
+  document.getElementById('appDialogCopyFeedback').textContent='';
+  inputGroup.style.display=options.input?'block':'none';
+  if(options.input){
+    document.getElementById('appDialogInputLabel').textContent=options.input.label||'Value';
+    input.type=options.input.type||'text';
+    input.value=options.input.value||'';
+    input.placeholder=options.input.placeholder||'';
+    input.autocomplete=options.input.autocomplete||'off';
+    input.dataset.required=options.input.required?'true':'false';
+  }else{
+    input.value='';
+    input.dataset.required='false';
+  }
+  copyGroup.style.display=options.copyText?'block':'none';
+  if(options.copyText) document.getElementById('appDialogCopyValue').value=options.copyText;
+  cancel.textContent=options.cancelText||'Cancel';
+  cancel.style.display=options.cancelText?'inline-flex':'none';
+  confirm.textContent=options.confirmText||'OK';
+  confirm.className=options.danger?'btn btn-primary btn-danger':'btn btn-primary';
+  modal.dataset.inputMode=options.input?'true':'false';
+  return new Promise(resolve=>{
+    appDialogResolver=resolve;
+    openModal('appDialogModal');
+    if(options.input) requestAnimationFrame(()=>input.focus());
+  });
+}
+function resolveAppDialog(value){
+  if(!appDialogResolver) return;
+  const resolve=appDialogResolver;
+  appDialogResolver=null;
+  closeModal('appDialogModal');
+  resolve(value);
+}
+function confirmAppDialog(){
+  const input=document.getElementById('appDialogInput');
+  const error=document.getElementById('appDialogInputError');
+  if(document.getElementById('appDialogModal').dataset.inputMode==='true'){
+    if(input.dataset.required==='true'&&!input.value.trim()){
+      error.textContent='This field is required.';
+      error.style.display='block';
+      input.focus();
+      return;
+    }
+    resolveAppDialog(input.value);
+    return;
+  }
+  resolveAppDialog(true);
+}
+function appAlert(message,title='Notice'){
+  return showAppDialog({title,message,confirmText:'OK'});
+}
+function appConfirm(message,{title='Please confirm',confirmText='Continue',danger=false}={}){
+  return showAppDialog({title,message,confirmText,cancelText:'Cancel',danger});
+}
+function appPrompt(message,{title='Enter information',label='Value',placeholder='',type='text',value='',required=false,confirmText='Continue'}={}){
+  return showAppDialog({
+    title,message,confirmText,cancelText:'Cancel',
+    input:{label,placeholder,type,value,required}
+  });
+}
+async function copyAppDialogValue(){
+  const input=document.getElementById('appDialogCopyValue');
+  const feedback=document.getElementById('appDialogCopyFeedback');
+  try{
+    await navigator.clipboard.writeText(input.value);
+    feedback.textContent='Copied!';
+  }catch(error){
+    input.focus();
+    input.select();
+    feedback.textContent='Clipboard unavailable. Select and copy the code.';
+  }
+}
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&appDialogResolver) resolveAppDialog(null);
+  if(event.key==='Enter'&&appDialogResolver&&document.getElementById('appDialogModal').dataset.inputMode==='true'){
+    event.preventDefault();
+    confirmAppDialog();
+  }
 });
 let formToastTimer;
 function showFormToast(message){
@@ -4180,11 +4475,11 @@ function saveTransaction(){
   const amount = Number(document.getElementById('txAmount').value);
   const merchant = document.getElementById('txMerchant').value.trim();
   if(!date || !Number.isFinite(amount) || amount<=0){
-    alert('Enter a valid date and amount.');
+    appAlert('Enter a valid date and amount.');
     return;
   }
   if(state.accounts.length===0){
-    alert('Add an account before recording a transaction.');
+    appAlert('Add an account before recording a transaction.');
     return;
   }
 
@@ -4192,7 +4487,7 @@ function saveTransaction(){
   const accountIndex = Number(document.getElementById('txAccount').value);
   const toAccountIndex = Number(document.getElementById('txToAccount').value);
   if(type==='transfer' && accountIndex===toAccountIndex){
-    alert('Choose two different accounts for a transfer.');
+    appAlert('Choose two different accounts for a transfer.');
     return;
   }
 
@@ -4227,8 +4522,8 @@ function saveTransaction(){
   showFormToast(wasEditing?'Transaction updated':'Transaction saved');
 }
 
-function removeTransaction(index){
-  if(!confirm('Delete this transaction?')) return;
+async function removeTransaction(index){
+  if(!await appConfirm('Delete this transaction?',{title:'Delete transaction',confirmText:'Delete',danger:true})) return;
   state.transactions.splice(index,1);
   save();
   renderCategoryBudgets();
@@ -4364,7 +4659,7 @@ function importCSV(event){
       renderAll();
       showFormToast(`${imported} transaction${imported===1?'':'s'} imported`);
     }catch(error){
-      alert('CSV import failed: '+error.message);
+      appAlert('CSV import failed: '+error.message,'CSV import failed');
     }
     event.target.value='';
   };
@@ -4569,7 +4864,7 @@ function saveDebt(){
   const dueDate=parseInt(document.getElementById('dDueDate').value)||null;
   const type=document.getElementById('dType').value;
   const limit=parseFloat(document.getElementById('dLimit').value)||null;
-  if(!name||isNaN(balance)||isNaN(apr)||isNaN(minPayment)){alert('Please fill in Name, Balance, APR, and Minimum Payment.');return;}
+  if(!name||isNaN(balance)||isNaN(apr)||isNaN(minPayment)){appAlert('Please fill in Name, Balance, APR, and Minimum Payment.');return;}
   const previous=_editDebt>=0?state.debts[_editDebt]:{};
   const obj={...previous,id:previous.id||newPaymentAccountId(),name,balance,apr,minPayment,dueDate,type,limit};
   if(_editDebt>=0) state.debts[_editDebt]=obj; else state.debts.push(obj);
@@ -4578,7 +4873,7 @@ function saveDebt(){
   showFormToast('Debt saved');
   renderAll();if(currentTab==='recurring')renderRecurringPage();if(currentTab==='spending')recalcPayoff();
 }
-function removeDebt(i){if(!confirm('Delete this debt?'))return;state.debts.splice(i,1);save();renderAll();renderRecurringPage();}
+async function removeDebt(i){if(!await appConfirm('Delete this debt?',{title:'Delete debt',confirmText:'Delete',danger:true}))return;state.debts.splice(i,1);save();renderAll();renderRecurringPage();}
 
 // ══════════ CRUD — Account ══════════
 function openAccountModal(idx=-1){
@@ -4596,7 +4891,7 @@ function saveAccount(){
   const name=document.getElementById('aName').value.trim();
   const balance=parseFloat(document.getElementById('aBalance').value);
   const type=document.getElementById('aType').value;
-  if(!bankName||!name||isNaN(balance)){alert('Please fill in all fields.');return;}
+  if(!bankName||!name||isNaN(balance)){appAlert('Please fill in all fields.');return;}
   const previous=_editAccount>=0?state.accounts[_editAccount]:{};
   const obj={...previous,id:previous.id||newPaymentAccountId(),bankName,name,balance,type};
   if(_editAccount>=0) state.accounts[_editAccount]=obj; else state.accounts.push(obj);
@@ -4605,7 +4900,7 @@ function saveAccount(){
   showFormToast('Account saved');
   renderAll();if(currentTab==='transactions')renderBudgetPage();
 }
-function removeAccount(i){if(!confirm('Delete this account?'))return;state.accounts.splice(i,1);save();renderAll();renderBudgetPage();}
+async function removeAccount(i){if(!await appConfirm('Delete this account?',{title:'Delete account',confirmText:'Delete',danger:true}))return;state.accounts.splice(i,1);save();renderAll();renderBudgetPage();}
 
 // ══════════ CRUD — Income ══════════
 function calcNetHint(){
@@ -4637,7 +4932,7 @@ function saveIncome(){
   const amount=parseFloat(document.getElementById('iAmount').value);
   const gross=parseFloat(document.getElementById('iGross').value)||null;
   const frequency=document.getElementById('iFrequency').value;
-  if(!name||isNaN(amount)){alert('Please fill in name and take-home pay amount.');return;}
+  if(!name||isNaN(amount)){appAlert('Please fill in name and take-home pay amount.');return;}
   const obj={name,amount,gross,frequency};
   if(_editIncome>=0) state.incomes[_editIncome]=obj; else state.incomes.push(obj);
   _editIncome=-1;
@@ -4646,7 +4941,7 @@ function saveIncome(){
   document.getElementById('iHint').textContent='';
   renderAll();if(currentTab==='transactions')renderBudgetPage();
 }
-function removeIncome(i){if(!confirm('Delete this income source?'))return;state.incomes.splice(i,1);save();renderAll();renderBudgetPage();}
+async function removeIncome(i){if(!await appConfirm('Delete this income source?',{title:'Delete income',confirmText:'Delete',danger:true}))return;state.incomes.splice(i,1);save();renderAll();renderBudgetPage();}
 
 // ══════════ CRUD — Bill ══════════
 function newPaymentAccountId(){
@@ -4707,7 +5002,7 @@ function saveBill(){
   const dueDate=parseInt(document.getElementById('bDueDate').value)||null;
   const category=document.getElementById('bCategory').value;
   const paymentAccountKey=document.getElementById('bPaymentAccount').value||'';
-  if(!name||isNaN(amount)){alert('Please fill in name and amount.');return;}
+  if(!name||isNaN(amount)){appAlert('Please fill in name and amount.');return;}
   const obj={name,amount,dueDate,category,paymentAccountKey};
   if(_editBill>=0) state.bills[_editBill]=obj; else state.bills.push(obj);
   _editBill=-1;
@@ -4715,7 +5010,7 @@ function saveBill(){
   showFormToast('Bill saved');
   renderAll();if(currentTab==='recurring')renderRecurringPage();
 }
-function removeBill(i){if(!confirm('Delete this bill?'))return;state.bills.splice(i,1);save();renderAll();renderRecurringPage();}
+async function removeBill(i){if(!await appConfirm('Delete this bill?',{title:'Delete bill',confirmText:'Delete',danger:true}))return;state.bills.splice(i,1);save();renderAll();renderRecurringPage();}
 
 // ══════════ CRUD — Subscription ══════════
 function openSubModal(idx=-1){
@@ -4733,7 +5028,7 @@ function saveSub(){
   const amount=parseFloat(document.getElementById('sAmount').value);
   const cycle=document.getElementById('sCycle').value;
   const category=document.getElementById('sCategory').value;
-  if(!name||isNaN(amount)){alert('Please fill in name and amount.');return;}
+  if(!name||isNaN(amount)){appAlert('Please fill in name and amount.');return;}
   const obj={name,amount,cycle,category};
   if(_editSub>=0) state.subscriptions[_editSub]=obj; else state.subscriptions.push(obj);
   _editSub=-1;
@@ -4741,7 +5036,7 @@ function saveSub(){
   showFormToast('Subscription saved');
   renderAll();if(currentTab==='recurring')renderRecurringPage();
 }
-function removeSub(i){if(!confirm('Delete this subscription?'))return;state.subscriptions.splice(i,1);save();renderAll();renderRecurringPage();}
+async function removeSub(i){if(!await appConfirm('Delete this subscription?',{title:'Delete subscription',confirmText:'Delete',danger:true}))return;state.subscriptions.splice(i,1);save();renderAll();renderRecurringPage();}
 
 // keep legacy openModal('debtModal') calls working for add-new shortcuts
 function addDebt(){ openDebtModal(-1); }
@@ -4809,7 +5104,11 @@ function importData(event){
         'Continue?'
       ].join('\n');
 
-      if(!confirm(confirmMsg)){
+      if(!await appConfirm(confirmMsg,{
+        title:'Replace current data',
+        confirmText:'Replace data',
+        danger:true
+      })){
         event.target.value = '';
         showBackupStatus('Import cancelled.', 'var(--text3)');
         return;
@@ -5056,7 +5355,7 @@ function openGoalModal(idx=-1){
 function saveGoal(){
   const name=document.getElementById('gName').value.trim();
   const target=parseFloat(document.getElementById('gTarget').value);
-  if(!name||isNaN(target)||target<=0){alert('Please enter a goal name and target amount.');return;}
+  if(!name||isNaN(target)||target<=0){appAlert('Please enter a goal name and target amount.');return;}
   const obj={
     name,
     icon: document.getElementById('gIcon').value,
@@ -5072,8 +5371,8 @@ function saveGoal(){
   renderGoals();
 }
 
-function removeGoal(i){
-  if(!confirm('Delete this savings goal?'))return;
+async function removeGoal(i){
+  if(!await appConfirm('Delete this savings goal?',{title:'Delete savings goal',confirmText:'Delete',danger:true}))return;
   state.goals.splice(i,1); save(); renderGoals();
 }
 
