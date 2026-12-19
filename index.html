@@ -1595,6 +1595,13 @@ html, body { background: var(--bg); color: var(--text); }
         <div class="household-setup-card">
           <div id="householdStatusLabel" class="household-setup-status" aria-live="polite">Local Only</div>
           <div id="householdManagementMessage" class="hs-hint" aria-live="polite"></div>
+          <div id="householdIdDetails" style="display:none;margin:12px 0;padding:12px;background:var(--bg2);border-radius:10px">
+            <div class="form-label">Household ID</div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <code id="householdIdValue" style="flex:1;min-width:0;overflow-wrap:anywhere;font-size:12px;color:var(--text)"></code>
+              <button class="btn btn-ghost" type="button" onclick="copyHouseholdId()">Copy</button>
+            </div>
+          </div>
           <div id="householdAuthActions">
             <button class="btn btn-primary" type="button" onclick="signInWithGoogle()">Sign in with Google</button>
             <div class="form-group" style="margin-top:10px">
@@ -1625,6 +1632,22 @@ html, body { background: var(--bg); color: var(--text); }
             <button id="moreGenerateInviteButton" class="btn btn-ghost" type="button" onclick="generateHouseholdInvite()">Invite someone</button>
             <button class="btn btn-ghost" type="button" onclick="approvePendingDevices()">Approve pending devices</button>
             <button class="btn btn-ghost" type="button" onclick="regenerateHouseholdCode()">Regenerate household code</button>
+            <button id="householdShareHelpToggle" class="btn btn-ghost" type="button" onclick="toggleHouseholdShareHelp()" aria-expanded="false" aria-controls="householdShareHelp">Help with sharing</button>
+            <div id="householdShareHelp" style="display:none;margin-top:8px;padding:12px;background:var(--bg2);border-radius:10px;font-size:12px;color:var(--text2);line-height:1.6">
+              <strong style="color:var(--text)">What to send the person joining</strong>
+              <ol style="padding-left:20px;margin:8px 0">
+                <li><strong>Household ID:</strong> copy it from the Household ID box above.</li>
+                <li><strong>One-time invite code:</strong> select <em>Invite someone</em>, enter the email they will use to sign in, then copy the generated invite. It expires after 24 hours and can be used once by that email.</li>
+                <li><strong>Household code:</strong> find it in the recovery-details download from household setup. Share only this code, not the file or your recovery key. If you no longer have the code, regenerate it here and create a fresh invite.</li>
+              </ol>
+              <strong style="color:var(--text)">What they do</strong>
+              <ol style="padding-left:20px;margin:8px 0 0">
+                <li>Sign in using the invited email.</li>
+                <li>Open <em>More → Household Sync</em> and enter the Household ID, invite code, and household code.</li>
+                <li>After they submit, approve their pending device here so it can sync.</li>
+              </ol>
+              <div style="margin-top:8px">The recovery key is only for restoring access to your household. Never share it with invitees.</div>
+            </div>
           </div>
           <div id="householdInviteResult" class="household-setup-status" style="display:none;overflow-wrap:anywhere"></div>
           <button class="btn btn-ghost" type="button" onclick="repairFromRecovery()">Re-pair from recovery key</button>
@@ -3404,6 +3427,8 @@ function openHouseholdManagementFromWelcome(){
 function syncHouseholdManagementUI(){
   const connected=!!householdId && householdId!=='__local__';
   const status=document.getElementById('householdStatusLabel');
+  const householdIdDetails=document.getElementById('householdIdDetails');
+  const householdIdValue=document.getElementById('householdIdValue');
   const create=document.getElementById('householdCreateActions');
   const join=document.getElementById('householdJoinActions');
   const auth=document.getElementById('householdAuthActions');
@@ -3413,11 +3438,32 @@ function syncHouseholdManagementUI(){
     const labels={online:'Connected',syncing:'Syncing',offline:'Local Only',error:'Sync unavailable','needs-repair':'Needs Re-pair','pending-approval':'Needs Approval'};
     status.textContent=labels[currentSyncStatus]||(!connected?'Local Only':'Connected');
   }
+  if(householdIdDetails) householdIdDetails.style.display=connected?'block':'none';
+  if(householdIdValue) householdIdValue.textContent=connected?householdId:'';
   if(create) create.style.display=connected?'none':'block';
   if(join) join.style.display=connected?'none':'block';
   if(auth) auth.style.display=currentUser?'none':'block';
   if(owner) owner.style.display=connected&&currentHouseholdRole==='owner'?'block':'none';
   if(leave) leave.style.display=connected&&currentHouseholdRole!=='owner'?'block':'none';
+}
+
+function toggleHouseholdShareHelp(){
+  const panel=document.getElementById('householdShareHelp');
+  const button=document.getElementById('householdShareHelpToggle');
+  if(!panel||!button) return;
+  const expanded=button.getAttribute('aria-expanded')==='true';
+  panel.style.display=expanded?'none':'block';
+  button.setAttribute('aria-expanded',String(!expanded));
+}
+
+async function copyHouseholdId(){
+  if(!householdId||householdId==='__local__') return;
+  try{
+    await navigator.clipboard.writeText(householdId);
+    showSyncToast('Household ID copied');
+  }catch(error){
+    showSyncToast('Could not copy the Household ID. Select and copy it manually.');
+  }
 }
 
 // ══════════ HELPERS ══════════
