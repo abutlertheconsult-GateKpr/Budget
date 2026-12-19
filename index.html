@@ -1112,15 +1112,22 @@ html, body { background: var(--bg); color: var(--text); }
 <div class="household-screen" id="householdScreen">
   <div class="hs-logo">🏠</div>
   <div class="hs-title">Welcome to ClearPath</div>
-  <div class="hs-sub">Sign in with Google, then create a household or join one with a one-time invite.</div>
+  <div class="hs-sub">Sign in with email or Google, then create a household or join one with a one-time invite.</div>
 
   <div id="authStatus" class="hs-hint" aria-live="polite">Checking Google sign-in…</div>
   <button class="hs-btn" id="googleSignInButton" type="button" onclick="signInWithGoogle()">Sign in with Google</button>
+  <div class="hs-input-wrap" id="emailSignInWrap" style="margin-top:8px">
+    <input class="hs-code-input" id="emailSignInInput" type="email" placeholder="Email address" autocomplete="email">
+  </div>
+  <button class="hs-btn hs-btn-ghost" id="emailSignInButton" type="button" onclick="signInWithEmail()">Email me a sign-in link</button>
   <button class="hs-btn hs-btn-ghost" id="screenSignOutButton" type="button" onclick="signOutWithGoogle()" hidden>Sign out</button>
 
   <div id="householdActions" style="display:none;width:100%;max-width:320px">
     <div class="hs-input-wrap">
       <input class="hs-code-input" id="hsCodeInput" type="text" placeholder="paste one-time invite code" maxlength="64" autocomplete="off" autocorrect="off" spellcheck="false">
+    </div>
+    <div class="hs-input-wrap" style="margin-top:8px">
+      <input class="hs-code-input" id="hsJoinCodeInput" type="password" placeholder="Household code" minlength="10" autocomplete="off">
     </div>
     <div id="hsHint" class="hs-hint" aria-live="polite">Create a new household, or enter an invite code from a family member.</div>
     <button class="hs-btn" type="button" onclick="createHousehold()">Create a new household</button>
@@ -1133,6 +1140,7 @@ html, body { background: var(--bg); color: var(--text); }
     <div class="hs-divider-line"></div>
   </div>
 
+  <button class="hs-btn hs-btn-ghost" type="button" onclick="repairFromRecovery()">Re-pair from recovery key</button>
   <button class="hs-btn hs-btn-ghost" type="button" onclick="skipHousehold()">Continue locally (no sync)</button>
   <div style="font-size:11px;color:var(--text3);margin-top:16px;max-width:300px;line-height:1.6">
     🔒 Household data is available only to signed-in members. Invite codes expire after 24 hours and work once.
@@ -1737,6 +1745,8 @@ html, body { background: var(--bg); color: var(--text); }
           <div style="font-size:13px;font-weight:700;color:var(--text)" id="householdCodeLabel">Connected</div>
         </div>
         <button id="generateInviteButton" onclick="generateHouseholdInvite()" style="margin-top:8px;background:rgba(91,127,255,0.12);border:1px solid rgba(91,127,255,0.25);border-radius:8px;padding:8px 12px;color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;display:none">＋ Generate one-time invite</button>
+        <button id="approveDevicesButton" onclick="approvePendingDevices()" style="margin-top:8px;margin-left:6px;background:rgba(76,201,138,0.12);border:1px solid rgba(76,201,138,0.25);border-radius:8px;padding:8px 12px;color:var(--green);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;display:none">Approve pending devices</button>
+        <button id="regenerateCodeButton" onclick="regenerateHouseholdCode()" style="margin-top:8px;margin-left:6px;background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text2);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;display:none">Regenerate household code</button>
         <div id="inviteCodePanel" style="display:none;margin-top:8px;padding:10px;background:var(--bg2);border-radius:10px">
           <div style="font-size:11px;color:var(--text2);margin-bottom:6px">Share this code once. It expires in 24 hours.</div>
           <code id="inviteCodeValue" style="display:block;word-break:break-all;font-size:12px;color:var(--accent);margin-bottom:8px"></code>
@@ -2110,6 +2120,200 @@ const SUPABASE_URL = 'https://ixwmndzgugngkzlvywpv.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml4d21uZHpndWduZ2t6bHZ5d3B2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI0MzMxODQsImV4cCI6MjA5ODAwOTE4NH0.MBul_Qnv-36oOtWVEM55E4kSccyQO19AHFZW2NhizeE';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+/* ===== SECURE SYNC MODULE v1 ===== */
+const SYNC_CONFIG = { backend: 'supabase', url: SUPABASE_URL, publicKey: SUPABASE_ANON_KEY };
+const APP_ADAPTER = {
+  appId: 'clearpath',
+  getState: () => state,
+  setState: (s) => {
+    Object.assign(state, s);
+    if(!state.goals) state.goals=[];
+    if(!state.transactions) state.transactions=[];
+    if(!state.categoryBudgets) state.categoryBudgets={};
+    if(!state.categoryRules) state.categoryRules={};
+    try { localStorage.setItem('clearpath_v2', JSON.stringify(state)); } catch(e) {}
+    normalizePayoffStrategy();
+    syncPayoffMethodUI();
+    renderAll();
+    if(currentTab==='recurring') renderRecurringPage();
+    if(currentTab==='transactions') renderBudgetPage();
+    if(currentTab==='spending') recalcPayoff();
+    renderGoals();
+  },
+  onRemoteChange: () => showSyncToast('📡 Synced securely')
+};
+
+const SECURE_DB='clearpath_secure_devices';
+let secureDevicePair=null;
+let householdKey=null;
+let householdKeyVersion=1;
+
+function secureB64(bytes){ return btoa(String.fromCharCode(...new Uint8Array(bytes))); }
+function secureUnb64(value){ const raw=atob(value); const bytes=new Uint8Array(raw.length); for(let i=0;i<raw.length;i++) bytes[i]=raw.charCodeAt(i); return bytes; }
+
+function secureOpenDB(){
+  return new Promise((resolve,reject)=>{
+    const request=indexedDB.open(SECURE_DB,1);
+    request.onupgradeneeded=()=>request.result.createObjectStore('deviceKeys');
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+  });
+}
+
+async function secureGetDevicePair(){
+  if(secureDevicePair) return secureDevicePair;
+  const db=await secureOpenDB();
+  secureDevicePair=await new Promise((resolve,reject)=>{
+    const tx=db.transaction('deviceKeys','readonly');
+    const get=tx.objectStore('deviceKeys').get('ecdh-p256');
+    get.onsuccess=()=>resolve(get.result||null);
+    get.onerror=()=>reject(get.error);
+  });
+  if(!secureDevicePair){
+    const pair=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveBits']);
+    secureDevicePair=pair;
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction('deviceKeys','readwrite');
+      tx.objectStore('deviceKeys').put(pair,'ecdh-p256');
+      tx.oncomplete=resolve; tx.onerror=()=>reject(tx.error);
+    });
+  }
+  return secureDevicePair;
+}
+
+async function securePublicKey(){
+  const pair=await secureGetDevicePair();
+  const raw=await crypto.subtle.exportKey('raw',pair.publicKey);
+  return secureB64(raw);
+}
+
+async function secureSetHouseholdKey(key,version){
+  householdKey=key;
+  householdKeyVersion=Number(version)||1;
+}
+
+async function secureWrapKey(targetPublicKeyB64){
+  if(!householdKey) throw new Error('Household encryption key is unavailable.');
+  const pair=await secureGetDevicePair();
+  const targetPublic=await crypto.subtle.importKey('raw',secureUnb64(targetPublicKeyB64),{name:'ECDH',namedCurve:'P-256'},false,['deriveBits']);
+  const shared=await crypto.subtle.deriveBits({name:'ECDH',public:targetPublic},pair.privateKey,256);
+  const saltBytes=new TextEncoder().encode(householdId+'|'+APP_ADAPTER.appId+'|device-wrap');
+  const wrapBase=await crypto.subtle.importKey('raw',shared,{name:'HKDF'},false,['deriveKey']);
+  const wrappingKey=await crypto.subtle.deriveKey(
+    {name:'HKDF',hash:'SHA-256',salt:saltBytes,info:new TextEncoder().encode('clearpath-device-wrap-v1')},
+    wrapBase,{name:'AES-GCM',length:256},false,['encrypt']
+  );
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const raw=await crypto.subtle.exportKey('raw',householdKey);
+  const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(householdId+'|'+APP_ADAPTER.appId+'|'+householdKeyVersion)},wrappingKey,raw);
+  return {salt:secureB64(saltBytes),iv:secureB64(iv),ciphertext:secureB64(ciphertext)};
+}
+
+async function secureUnwrapKey(wrapped){
+  if(!wrapped) throw new Error('No wrapped household key was found for this device.');
+  const pair=await secureGetDevicePair();
+  const ownerMember=await sb.from('household_members').select('user_id')
+    .eq('household_id',householdId).eq('role','owner').eq('status','approved').maybeSingle();
+  if(ownerMember.error) throw ownerMember.error;
+  const ownerDevice=await sb.from('household_devices').select('public_key')
+    .eq('household_id',householdId).eq('user_id',ownerMember.data?.user_id).eq('status','approved').limit(1).maybeSingle();
+  if(ownerDevice.error) throw ownerDevice.error;
+  if(!ownerDevice.data?.public_key) throw new Error('The household owner key is unavailable.');
+  const ownerPublic=await crypto.subtle.importKey('raw',secureUnb64(ownerDevice.data.public_key),{name:'ECDH',namedCurve:'P-256'},false,['deriveBits']);
+  const shared=await crypto.subtle.deriveBits({name:'ECDH',public:ownerPublic},pair.privateKey,256);
+  const saltBytes=new TextEncoder().encode(householdId+'|'+APP_ADAPTER.appId+'|device-wrap');
+  const wrapBase=await crypto.subtle.importKey('raw',shared,{name:'HKDF'},false,['deriveKey']);
+  const wrappingKey=await crypto.subtle.deriveKey(
+    {name:'HKDF',hash:'SHA-256',salt:saltBytes,info:new TextEncoder().encode('clearpath-device-wrap-v1')},
+    wrapBase,{name:'AES-GCM',length:256},false,['decrypt']
+  );
+  const raw=await crypto.subtle.decrypt(
+    {name:'AES-GCM',iv:secureUnb64(wrapped.iv)},
+    wrappingKey,secureUnb64(wrapped.ciphertext)
+  );
+  const key=await crypto.subtle.importKey('raw',raw,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  await secureSetHouseholdKey(key,wrapped.key_version);
+  return key;
+}
+
+async function secureEncryptState(){
+  if(!householdKey) throw new Error('Cannot encrypt: the household key is unavailable.');
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const plaintext=new TextEncoder().encode(JSON.stringify(APP_ADAPTER.getState()));
+  const aad=new TextEncoder().encode(householdId+'|'+APP_ADAPTER.appId+'|'+householdKeyVersion);
+  const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad},householdKey,plaintext);
+  return {iv:secureB64(iv),ciphertext:secureB64(ciphertext),key_version:householdKeyVersion};
+}
+
+async function secureDecryptRecord(record){
+  if(!record || !record.iv || !record.ciphertext) return null;
+  if(!householdKey) throw new Error('Household key has not been loaded.');
+  try{
+    const aad=new TextEncoder().encode(record.household_id+'|'+APP_ADAPTER.appId+'|'+record.key_version);
+    const plaintext=await crypto.subtle.decrypt(
+      {name:'AES-GCM',iv:secureUnb64(record.iv),additionalData:aad},
+      householdKey,secureUnb64(record.ciphertext)
+    );
+    return JSON.parse(new TextDecoder().decode(plaintext));
+  }catch(error){
+    setSyncStatus('error');
+    throw new Error('Decryption failed. The cloud record was not overwritten.');
+  }
+}
+
+function mergeState(local,remote){
+  if(!remote) return local;
+  const merged=JSON.parse(JSON.stringify(remote));
+  const arrayFields=['debts','accounts','incomes','bills','subscriptions','transactions','goals'];
+  for(const field of arrayFields){
+    const left=Array.isArray(local?.[field])?local[field]:[];
+    const right=Array.isArray(remote?.[field])?remote[field]:[];
+    const byId=new Map();
+    for(const item of right) if(item && item.id) byId.set(String(item.id),item);
+    for(const item of left) if(item && item.id) byId.set(String(item.id),item); else byId.set('local-'+Math.random(),item);
+    merged[field]=Array.from(byId.values());
+  }
+  merged.categoryBudgets={...(remote.categoryBudgets||{}),...(local.categoryBudgets||{})};
+  merged.categoryRules={...(remote.categoryRules||{}),...(local.categoryRules||{})};
+  if(!merged.payoffStrategy) merged.payoffStrategy='avalanche';
+  return merged;
+}
+
+async function secureReadRecord(){
+  const {data,error}=await sb.from('app_data_records').select('*')
+    .eq('household_id',householdId).eq('app_id',APP_ADAPTER.appId).maybeSingle();
+  if(error) throw error;
+  return data||null;
+}
+
+async function secureWriteRecord(record){
+  const current=await secureReadRecord();
+  const expected=Number(current?.version||1);
+  const {data,error}=await sb.rpc('write_app_data_record',{
+    p_household_id:householdId,p_app_id:APP_ADAPTER.appId,p_iv:record.iv,p_ciphertext:record.ciphertext,
+    p_key_version:record.key_version,p_expected_version:expected
+  });
+  if(error){
+    if(String(error.message).includes('CONFLICT')){
+      const remote=await secureReadRecord();
+      const decrypted=await secureDecryptRecord(remote);
+      if(decrypted) APP_ADAPTER.setState(mergeState(APP_ADAPTER.getState(),decrypted));
+      return secureWriteRecord(await secureEncryptState());
+    }
+    throw error;
+  }
+  return data;
+}
+
+async function securePull(){
+  const record=await secureReadRecord();
+  if(!record) return false;
+  const decrypted=await secureDecryptRecord(record);
+  if(decrypted) APP_ADAPTER.setState(decrypted);
+  return true;
+}
+/* ===== END MODULE ===== */
+
 let currentUser = null;
 let currentHouseholdRole = 'member';
 let householdMembers = [];
@@ -2133,6 +2337,19 @@ async function signInWithGoogle() {
   }
 }
 
+async function signInWithEmail(){
+  const email=document.getElementById('emailSignInInput')?.value.trim();
+  if(!email || !email.includes('@')){
+    setHouseholdMessage('Enter a valid email address.');
+    return;
+  }
+  const redirectUrl=new URL(window.location.href);
+  redirectUrl.search='';
+  redirectUrl.hash='';
+  const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:redirectUrl.toString()}});
+  setHouseholdMessage(error?'Email sign-in failed: '+error.message:'Check your email for the sign-in link.');
+}
+
 function getSignedInDisplayName(){
   const metadata=currentUser?.user_metadata||{};
   return metadata.full_name||metadata.name||currentUser?.email?.split('@')[0]||'Household member';
@@ -2141,6 +2358,8 @@ function getSignedInDisplayName(){
 function updateAuthUI(){
   const status=document.getElementById('authStatus');
   const signIn=document.getElementById('googleSignInButton');
+  const emailWrap=document.getElementById('emailSignInWrap');
+  const emailSignIn=document.getElementById('emailSignInButton');
   const signOut=document.getElementById('screenSignOutButton');
   const actions=document.getElementById('householdActions');
   if(status){
@@ -2149,6 +2368,8 @@ function updateAuthUI(){
       : 'Sign in with Google to create or join a synced household.';
   }
   if(signIn) signIn.hidden=!!currentUser;
+  if(emailWrap) emailWrap.hidden=!!currentUser;
+  if(emailSignIn) emailSignIn.hidden=!!currentUser;
   if(signOut) signOut.hidden=!currentUser;
   if(actions) actions.style.display=currentUser?'block':'none';
 }
@@ -2273,6 +2494,10 @@ function renderMembers(){
   }).join('');
   const inviteButton=document.getElementById('generateInviteButton');
   if(inviteButton) inviteButton.style.display=currentHouseholdRole==='owner'?'inline-block':'none';
+  const approveButton=document.getElementById('approveDevicesButton');
+  if(approveButton) approveButton.style.display=currentHouseholdRole==='owner'?'inline-block':'none';
+  const regenerateButton=document.getElementById('regenerateCodeButton');
+  if(regenerateButton) regenerateButton.style.display=currentHouseholdRole==='owner'?'inline-block':'none';
   const leaveButton=document.getElementById('leaveHouseholdButton');
   if(leaveButton) leaveButton.style.display=currentHouseholdRole==='owner'?'none':'inline-block';
 }
@@ -2285,9 +2510,8 @@ function escapeHTML(value){
 
 async function loadHouseholdMembers(){
   if(!householdId||!currentUser) return;
-  const {data,error}=await sb.rpc('list_clearpath_household_members',{
-    p_household_id:householdId
-  });
+  const {data,error}=await sb.from('household_members').select('user_id,role,status,display_name')
+    .eq('household_id',householdId).eq('status','approved');
   if(error){
     console.warn('Could not load household members:',error.message);
     setSyncStatus('error');
@@ -2301,11 +2525,13 @@ async function loadHouseholdMembers(){
 
 async function generateHouseholdInvite(){
   if(!householdId||currentHouseholdRole!=='owner') return;
+  const email=prompt('Invite email address');
+  if(!email || !email.includes('@')) return;
   const button=document.getElementById('generateInviteButton');
   if(button) button.disabled=true;
   try{
-    const {data,error}=await sb.rpc('create_clearpath_household_invite',{
-      p_household_id:householdId
+    const {data,error}=await sb.rpc('create_household_invite',{
+      p_household_id:householdId,p_email:email
     });
     if(error) throw error;
     pendingInviteCode=data;
@@ -2322,8 +2548,8 @@ async function generateHouseholdInvite(){
 async function copyInviteCode(){
   if(!pendingInviteCode) return;
   try{
-    await navigator.clipboard.writeText(pendingInviteCode);
-    showSyncToast('📋 One-time invite copied');
+    await navigator.clipboard.writeText(`ClearPath invite: ${pendingInviteCode}\nHousehold ID: ${householdId}`);
+    showSyncToast('📋 Invite and household ID copied');
   }catch(error){
     showSyncToast('Clipboard unavailable. Select and copy the invite code.');
   }
@@ -2383,23 +2609,19 @@ function stopPresence(){
 
 // ══════════ SAVE — local + cloud ══════════
 async function save(){
-  // Always save locally first
+  // Local snapshot remains available for local-only and offline use.
   try{ localStorage.setItem('clearpath_v2', JSON.stringify(state)); }catch(e){}
-  // Push to Supabase if in a household
   if(!householdId) return true;
   setSyncStatus('syncing');
-  try {
-    const { error } = await sb.from('clearpath_data').upsert({
-      household_id: householdId,
-      data: state,
-      updated_at: new Date().toISOString()
-    }, { onConflict: 'household_id' });
-    if(error) throw error;
+  try{
+    if(!householdKey) throw new Error('Household encryption key is unavailable.');
+    const encrypted=await secureEncryptState();
+    await secureWriteRecord(encrypted);
     setSyncStatus('online');
     updateLastSynced();
     return true;
   } catch(err){
-    console.warn('Sync error:', err.message);
+    console.warn('Secure sync error:', err.message);
     setSyncStatus('error');
     return false;
   }
@@ -2410,33 +2632,14 @@ async function pullFromCloud(){
   if(!householdId) return null;
   setSyncStatus('syncing');
   try {
-    const { data, error } = await sb
-      .from('clearpath_data')
-      .select('data')
-      .eq('household_id', householdId)
-      .single();
-    if(error && error.code !== 'PGRST116') throw error; // PGRST116 = no rows
-    if(data && data.data){
-      Object.assign(state, data.data);
-      if(!state.goals) state.goals=[];
-      if(!state.transactions) state.transactions=[];
-      if(!state.categoryBudgets) state.categoryBudgets={};
-      if(!state.categoryRules) state.categoryRules={};
-      normalizePayoffStrategy();
-      syncPayoffMethodUI();
-      localStorage.setItem('clearpath_v2', JSON.stringify(state));
-      renderAll();
-      if(currentTab==='recurring') renderRecurringPage();
-      if(currentTab==='transactions') renderBudgetPage();
-      if(currentTab==='spending') recalcPayoff();
-      renderGoals();
-      return true;
-    }
+    if(!householdKey) return null;
+    const loaded=await securePull();
+    if(loaded) return true;
     setSyncStatus('online');
     updateLastSynced();
     return false;
   } catch(err){
-    console.warn('Pull error:', err.message);
+    console.warn('Secure pull error:', err.message);
     setSyncStatus('error');
     return null;
   }
@@ -2450,26 +2653,20 @@ function subscribeToHousehold(){
     .on('postgres_changes', {
       event: '*',
       schema: 'public',
-      table: 'clearpath_data',
+      table: 'app_data_records',
       filter: `household_id=eq.${householdId}`
-    }, payload => {
+    }, async payload => {
       if(isSyncing) return;
-      if(payload.new && payload.new.data){
-        Object.assign(state, payload.new.data);
-        if(!state.goals) state.goals=[];
-        if(!state.transactions) state.transactions=[];
-        if(!state.categoryBudgets) state.categoryBudgets={};
-        if(!state.categoryRules) state.categoryRules={};
-        normalizePayoffStrategy();
-        syncPayoffMethodUI();
-        localStorage.setItem('clearpath_v2', JSON.stringify(state));
-        renderAll();
-        if(currentTab==='recurring') renderRecurringPage();
-        if(currentTab==='transactions') renderBudgetPage();
-        if(currentTab==='spending') recalcPayoff();
-        renderGoals();
-        updateLastSynced();
-        showSyncToast('📡 Synced from partner');
+      if(!payload.new) return;
+      try{
+        const decrypted=await secureDecryptRecord(payload.new);
+        if(decrypted){
+          APP_ADAPTER.setState(decrypted);
+          APP_ADAPTER.onRemoteChange();
+          updateLastSynced();
+        }
+      }catch(error){
+        setSyncStatus('error');
       }
     })
     .subscribe(status => {
@@ -2511,6 +2708,23 @@ async function connectToHousehold(id, role){
   localStorage.setItem('clearpath_household',householdId);
   setSyncStatus('syncing');
 
+  try{
+    const {data:devices,error:deviceError}=await sb.from('household_devices').select('id,status')
+      .eq('household_id',householdId).eq('user_id',currentUser.id).eq('status','approved').order('created_at',{ascending:false}).limit(1);
+    if(deviceError) throw deviceError;
+    const device=devices?.[0];
+    if(device){
+      const {data:wrapped,error:wrapError}=await sb.from('household_wrapped_keys').select('*')
+        .eq('household_id',householdId).eq('device_id',device.id).order('key_version',{ascending:false}).limit(1).maybeSingle();
+      if(wrapError) throw wrapError;
+      if(wrapped) await secureUnwrapKey(wrapped);
+    }
+  }catch(error){
+    setSyncStatus('error');
+    setHouseholdMessage('Your encrypted household key could not be loaded: '+error.message);
+    return false;
+  }
+
   const loaded=await pullFromCloud();
   if(loaded===null){
     setHouseholdMessage('You were added to the household, but its budget could not be loaded. Check your connection and try again.');
@@ -2534,14 +2748,53 @@ async function connectToHousehold(id, role){
 
 async function createHousehold(){
   if(!currentUser){
-    setHouseholdMessage('Sign in with Google before creating a household.');
+    setHouseholdMessage('Sign in before creating a household.');
     return;
   }
   setHouseholdMessage('Creating your secure household…');
   try{
-    const {data,error}=await sb.rpc('create_clearpath_household');
+    let code=prompt('Choose a household code (minimum 10 characters), or leave blank to generate a 4-word code.');
+    if(!code){
+      const words=['maple','cedar','river','sunset','harbor','willow','meadow','copper','pebble','garden','orbit','stone'];
+      code=Array.from({length:4},()=>words[Math.floor(Math.random()*words.length)]).join('-');
+      alert('Your household code is:\n\n'+code+'\n\nShare it separately from invite links.');
+    }
+    if(code.trim().length<10){ setHouseholdMessage('Household code must be at least 10 characters.'); return; }
+    const {data,error}=await sb.rpc('create_household',{p_name:'Household',p_code:code});
     if(error) throw error;
-    await connectToHousehold(data,'owner');
+    householdId=String(data);
+    const publicKey=await securePublicKey();
+    const {data:device,error:deviceError}=await sb.from('household_devices').insert({
+      household_id:householdId,user_id:currentUser.id,name:'This device',public_key:publicKey,status:'approved',
+      approved_at:new Date().toISOString()
+    }).select('id').single();
+    if(deviceError) throw deviceError;
+    const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);
+    await secureSetHouseholdKey(key,1);
+    const wrap=await secureWrapKey(publicKey);
+    const {error:wrapError}=await sb.from('household_wrapped_keys').insert({
+      household_id:householdId,device_id:device.id,key_version:1,iv:wrap.iv,ciphertext:wrap.ciphertext
+    });
+    if(wrapError) throw wrapError;
+    const recoveryBytes=crypto.getRandomValues(new Uint8Array(32));
+    const recoveryKey=secureB64(recoveryBytes).replace(/=.*/,'');
+    const recoverySalt=crypto.getRandomValues(new Uint8Array(16));
+    const recoveryMaterial=await crypto.subtle.importKey('raw',new TextEncoder().encode(recoveryKey),{name:'PBKDF2'},false,['deriveBits','deriveKey']);
+    const recoveryHash=await crypto.subtle.deriveBits({name:'PBKDF2',salt:recoverySalt,iterations:210000,hash:'SHA-256'},recoveryMaterial,256);
+    const recoveryWrappingKey=await crypto.subtle.deriveKey(
+      {name:'PBKDF2',salt:recoverySalt,iterations:210000,hash:'SHA-256'},
+      recoveryMaterial,{name:'AES-GCM',length:256},false,['encrypt']
+    );
+    const recoveryIV=crypto.getRandomValues(new Uint8Array(12));
+    const householdRaw=await crypto.subtle.exportKey('raw',key);
+    const recoveryCiphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv:recoveryIV},recoveryWrappingKey,householdRaw);
+    await sb.rpc('store_household_recovery',{
+      p_household_id:householdId,p_salt:secureB64(recoverySalt),p_hash:secureB64(recoveryHash),
+      p_iv:secureB64(recoveryIV),p_ciphertext:secureB64(recoveryCiphertext)
+    });
+    alert('Recovery key (shown once):\n\n'+recoveryKey+'\n\nStore this safely. It does not replace your household code.');
+    localStorage.setItem('clearpath_household',householdId);
+    await connectToHousehold(householdId,'owner');
   }catch(error){
     setHouseholdMessage('Could not create household: '+error.message);
   }
@@ -2549,28 +2802,96 @@ async function createHousehold(){
 
 async function joinHousehold(){
   if(!currentUser){
-    setHouseholdMessage('Sign in with Google before using an invite.');
+    setHouseholdMessage('Sign in before using an invite.');
     return;
   }
-  const code=document.getElementById('hsCodeInput').value.trim().replace(/\s+/g,'').toLowerCase();
-  if(!/^[a-f0-9]{32}$/.test(code)){
-    setHouseholdMessage('Enter the 32-character one-time invite code you received.');
+  const token=document.getElementById('hsCodeInput').value.trim();
+  const householdCode=document.getElementById('hsJoinCodeInput').value;
+  if(!token || householdCode.trim().length<10){
+    setHouseholdMessage('Enter the invite token and household code.');
     return;
   }
-  setHouseholdMessage('Checking invite and joining household…');
+  setHouseholdMessage('Checking invite and household code…');
   try{
-    const {data,error}=await sb.rpc('redeem_clearpath_household_invite',{
-      p_invite_code:code
+    const inviteHousehold=prompt('Enter the household ID shared by the owner.');
+    if(!inviteHousehold) return;
+    householdId=inviteHousehold;
+    const publicKey=await securePublicKey();
+    const {data,error}=await sb.rpc('consume_household_invite',{
+      p_household_id:inviteHousehold,p_token:token,p_code:householdCode,
+      p_device_name:navigator.platform||'Device',p_public_key:publicKey
     });
     if(error) throw error;
-    if(!data) throw new Error('The invite code is invalid, expired, or already used.');
-    const joined=await connectToHousehold(data,'member');
-    if(joined){
-      document.getElementById('hsCodeInput').value='';
-      showSyncToast('✅ Joined household successfully');
-    }
+    setHouseholdMessage('Invite accepted. Waiting for the owner to approve this device.');
+    showSyncToast('Waiting for owner approval');
+    document.getElementById('hsCodeInput').value='';
+    document.getElementById('hsJoinCodeInput').value='';
   }catch(error){
     setHouseholdMessage('Could not join household: '+error.message);
+  }
+}
+
+async function approvePendingDevices(){
+  if(!householdId||currentHouseholdRole!=='owner') return;
+  const {data:pending,error}=await sb.from('household_devices').select('id,name,user_id,public_key')
+    .eq('household_id',householdId).eq('status','pending');
+  if(error){ showSyncToast(error.message); return; }
+  if(!pending?.length){ showSyncToast('No devices are waiting for approval'); return; }
+  for(const device of pending){
+    if(!confirm(`Approve device "${device.name||'Device'}"?`)) continue;
+    const {error:approveError}=await sb.rpc('approve_household_device',{p_device_id:device.id});
+    if(approveError){ showSyncToast(approveError.message); continue; }
+    if(!householdKey) throw new Error('Load the household key before approving devices.');
+    const wrap=await secureWrapKey(device.public_key);
+    const {error:wrapError}=await sb.from('household_wrapped_keys').insert({
+      household_id:householdId,device_id:device.id,key_version:householdKeyVersion,
+      iv:wrap.iv,ciphertext:wrap.ciphertext
+    });
+    if(wrapError){ showSyncToast(wrapError.message); continue; }
+    showSyncToast('Device approved and encryption key shared');
+  }
+}
+
+async function repairFromRecovery(){
+  if(!currentUser){ setHouseholdMessage('Sign in before re-pairing.'); return; }
+  const id=prompt('Household ID');
+  const recoveryKey=prompt('Recovery key');
+  if(!id||!recoveryKey) return;
+  try{
+    const {data:saltRows,error:saltError}=await sb.rpc('get_household_recovery_salt',{p_household_id:id});
+    if(saltError) throw saltError;
+    const saltText=Array.isArray(saltRows)?saltRows[0]:saltRows;
+    if(!saltText) throw new Error('Recovery information was not found.');
+    const salt=secureUnb64(saltText);
+    const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(recoveryKey),{name:'PBKDF2'},false,['deriveBits','deriveKey']);
+    const hash=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:210000,hash:'SHA-256'},material,256);
+    const hashText=secureB64(hash);
+    const {data:rows,error}=await sb.rpc('get_household_recovery',{p_household_id:id,p_hash:hashText});
+    if(error) throw error;
+    const row=Array.isArray(rows)?rows[0]:rows;
+    if(!row?.iv||!row?.ciphertext) throw new Error('Recovery key is incorrect.');
+    const wrappingKey=await crypto.subtle.deriveKey(
+      {name:'PBKDF2',salt,iterations:210000,hash:'SHA-256'},
+      material,{name:'AES-GCM',length:256},false,['decrypt']
+    );
+    const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:secureUnb64(row.iv)},wrappingKey,secureUnb64(row.ciphertext));
+    const key=await crypto.subtle.importKey('raw',raw,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+    await secureSetHouseholdKey(key,1);
+    householdId=id;
+    const publicKey=await securePublicKey();
+    const {data:device,error:deviceError}=await sb.from('household_devices').insert({
+      household_id:id,user_id:currentUser.id,name:navigator.platform||'Recovered device',
+      public_key:publicKey,status:'approved',approved_at:new Date().toISOString()
+    }).select('id').single();
+    if(deviceError) throw deviceError;
+    const wrap=await secureWrapKey(publicKey);
+    await sb.from('household_wrapped_keys').insert({
+      household_id:id,device_id:device.id,key_version:1,iv:wrap.iv,ciphertext:wrap.ciphertext
+    });
+    localStorage.setItem('clearpath_household',id);
+    await connectToHousehold(id,'member');
+  }catch(error){
+    setHouseholdMessage('Re-pair failed: '+error.message);
   }
 }
 
@@ -2582,11 +2903,24 @@ function skipHousehold(){
   setSyncStatus('offline');
 }
 
+async function regenerateHouseholdCode(){
+  if(!householdId||currentHouseholdRole!=='owner') return;
+  let code=prompt('Enter a new household code (minimum 10 characters), or leave blank to generate one.');
+  if(!code){
+    const words=['maple','cedar','river','sunset','harbor','willow','meadow','copper','pebble','garden','orbit','stone'];
+    code=Array.from({length:4},()=>words[Math.floor(Math.random()*words.length)]).join('-');
+  }
+  if(code.trim().length<10){ showSyncToast('Household code must be at least 10 characters'); return; }
+  const {error}=await sb.rpc('regenerate_household_code',{p_household_id:householdId,p_code:code});
+  if(error){ showSyncToast(error.message); return; }
+  alert('New household code set:\n\n'+code+'\n\nShare it separately from invite links. Existing devices keep access.');
+}
+
 async function leaveHousehold(){
   if(!householdId||!currentUser) return;
   if(!confirm('Leave this household?\n\nYour local data remains on this device. You will need a new invite to rejoin.')) return;
   try{
-    const {error}=await sb.rpc('leave_clearpath_household',{
+    const {error}=await sb.rpc('leave_household',{
       p_household_id:householdId
     });
     if(error) throw error;
@@ -2613,18 +2947,17 @@ async function resumeSavedHousehold(){
 
   resumingHousehold=true;
   try{
-    const {data,error}=await sb.rpc('is_clearpath_household_member',{
-      p_household_id:saved
-    });
+    const {data,error}=await sb.from('household_members').select('role,status')
+      .eq('household_id',saved).eq('user_id',currentUser.id).maybeSingle();
     if(error) throw error;
-    if(!data){
+    if(!data || data.status!=='approved'){
       householdId=null;
       setSyncStatus('offline');
       setHouseholdMessage('This Google account is not a member of the saved household. Create one or use a fresh invite code.');
       showHouseholdScreen();
       return;
     }
-    const connected=await connectToHousehold(saved,'member');
+    const connected=await connectToHousehold(saved,data.role||'member');
     if(!connected) showHouseholdScreen();
   }catch(error){
     setHouseholdMessage('Could not verify household membership: '+error.message);
@@ -3845,12 +4178,14 @@ function addBill(){ openBillModal(-1); }
 function addSub(){ openSubModal(-1); }
 
 // ══════════ BACKUP & IMPORT ══════════
-function backupData(){
-  const payload = {
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    data: state
-  };
+async function backupData(){
+  let payload;
+  if(householdId && householdKey){
+    const encrypted=await secureEncryptState();
+    payload={version:2,encrypted:true,exportedAt:new Date().toISOString(),household_id:householdId,...encrypted};
+  }else{
+    payload={version:1,encrypted:false,exportedAt:new Date().toISOString(),data:state};
+  }
   const json = JSON.stringify(payload, null, 2);
   const blob = new Blob([json], {type:'application/json'});
   const url = URL.createObjectURL(blob);
@@ -3869,9 +4204,18 @@ function importData(event){
   const file = event.target.files[0];
   if(!file){ return; }
   const reader = new FileReader();
-  reader.onload = function(e){
+  reader.onload = async function(e){
     try {
       const parsed = JSON.parse(e.target.result);
+      if(parsed.encrypted){
+        if(!householdKey) throw new Error('Sign in and join the household that created this encrypted backup.');
+        const incomingRecord={household_id:parsed.household_id||householdId,app_id:APP_ADAPTER.appId,
+          iv:parsed.iv,ciphertext:parsed.ciphertext,key_version:parsed.key_version};
+        if(incomingRecord.household_id!==householdId) throw new Error('This backup belongs to a different household.');
+        const incoming=await secureDecryptRecord(incomingRecord);
+        if(!incoming) throw new Error('This encrypted backup is empty.');
+        parsed.data=incoming;
+      }
       // Support both raw state and wrapped {version, data} format
       const incoming = parsed.data || parsed;
       const arrayFields = ['debts','accounts','incomes','bills','subscriptions','transactions','goals'];
