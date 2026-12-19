@@ -266,8 +266,48 @@ drop policy if exists members_household on public.household_members;
 create policy members_household on public.household_members for select to authenticated using(public.is_household_member(household_id));
 drop policy if exists devices_household on public.household_devices;
 create policy devices_household on public.household_devices for select to authenticated using(public.is_household_member(household_id));
+drop policy if exists devices_owner_insert on public.household_devices;
+create policy devices_owner_insert on public.household_devices for insert to authenticated with check(
+  user_id=auth.uid() and status='approved' and exists(
+    select 1 from public.household_members m
+    where m.household_id=household_devices.household_id and m.user_id=auth.uid()
+      and m.role='owner' and m.status='approved'
+  )
+);
 drop policy if exists wrapped_household on public.household_wrapped_keys;
 create policy wrapped_household on public.household_wrapped_keys for select to authenticated using(public.is_household_member(household_id));
+drop policy if exists wrapped_owner_insert on public.household_wrapped_keys;
+create policy wrapped_owner_insert on public.household_wrapped_keys for insert to authenticated with check(
+  exists(
+    select 1 from public.household_members m
+    where m.household_id=household_wrapped_keys.household_id and m.user_id=auth.uid()
+      and m.role='owner' and m.status='approved'
+  )
+  and exists(
+    select 1 from public.household_devices d
+    where d.id=household_wrapped_keys.device_id
+      and d.household_id=household_wrapped_keys.household_id and d.status='approved'
+  )
+);
+drop policy if exists wrapped_owner_update on public.household_wrapped_keys;
+create policy wrapped_owner_update on public.household_wrapped_keys for update to authenticated
+  using(exists(
+    select 1 from public.household_members m
+    where m.household_id=household_wrapped_keys.household_id and m.user_id=auth.uid()
+      and m.role='owner' and m.status='approved'
+  ))
+  with check(
+    exists(
+      select 1 from public.household_members m
+      where m.household_id=household_wrapped_keys.household_id and m.user_id=auth.uid()
+        and m.role='owner' and m.status='approved'
+    )
+    and exists(
+      select 1 from public.household_devices d
+      where d.id=household_wrapped_keys.device_id
+        and d.household_id=household_wrapped_keys.household_id and d.status='approved'
+    )
+  );
 drop policy if exists appdata_household on public.app_data_records;
 create policy appdata_household on public.app_data_records for all to authenticated
   using(public.is_household_member(household_id)) with check(public.is_household_member(household_id));
