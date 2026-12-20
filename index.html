@@ -2397,6 +2397,9 @@ async function secureSetHouseholdKey(key,version){
 
 async function secureWrapKey(targetPublicKeyB64){
   if(!householdKey) throw new Error('Household encryption key is unavailable.');
+  if(!householdKey.extractable){
+    throw new Error('This household key cannot be shared from the current session. Reload ClearPath and retry; your household data is unchanged.');
+  }
   const pair=await secureGetDevicePair();
   const targetPublic=await crypto.subtle.importKey('raw',secureUnb64(targetPublicKeyB64),{name:'ECDH',namedCurve:'P-256'},false,[]);
   const shared=await crypto.subtle.deriveBits({name:'ECDH',public:targetPublic},pair.privateKey,256);
@@ -2434,7 +2437,7 @@ async function secureUnwrapKey(wrapped){
     {name:'AES-GCM',iv:secureUnb64(wrapped.iv),additionalData:new TextEncoder().encode(householdId+'|'+APP_ADAPTER.appId+'|'+wrapped.key_version)},
     wrappingKey,secureUnb64(wrapped.ciphertext)
   );
-  const key=await crypto.subtle.importKey('raw',raw,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  const key=await crypto.subtle.importKey('raw',raw,{name:'AES-GCM',length:256},true,['encrypt','decrypt']);
   await secureSetHouseholdKey(key,wrapped.key_version);
   return key;
 }
@@ -3473,7 +3476,7 @@ async function repairFromRecovery(){
       material,{name:'AES-GCM',length:256},false,['decrypt']
     );
     const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:secureUnb64(row.iv)},wrappingKey,secureUnb64(row.ciphertext));
-    const key=await crypto.subtle.importKey('raw',raw,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+    const key=await crypto.subtle.importKey('raw',raw,{name:'AES-GCM',length:256},true,['encrypt','decrypt']);
     await secureSetHouseholdKey(key,1);
     householdId=id;
     const publicKey=await securePublicKey();
