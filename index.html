@@ -496,6 +496,10 @@ html, body {
 .device-approval-item input { margin-top: 3px; accent-color: var(--green); }
 .device-approval-item-name { color: var(--text); font-size: 13px; font-weight: 700; }
 .device-approval-item-status { color: var(--text3); font-size: 11px; margin-top: 3px; }
+.household-member-row { display:flex; align-items:center; gap:8px; width:100%; min-width:0; }
+.household-member-name { flex:1; min-width:0; overflow-wrap:anywhere; word-break:break-word; font-size:12px; font-weight:600; color:var(--text); }
+.household-member-status { flex:0 0 96px; max-width:96px; margin-left:auto; text-align:right; overflow-wrap:anywhere; word-break:break-word; font-size:10px; color:var(--text3); }
+.household-member-status.online { color:var(--green); }
 @media (max-width: 600px) {
   #appDialogModal, #deviceApprovalModal { align-items: flex-end; padding: 0; }
   #appDialogModal .modal-sheet, #deviceApprovalModal .modal-sheet {
@@ -1621,6 +1625,7 @@ html, body { background: var(--bg); color: var(--text); }
           <div id="householdPairingHint" class="hs-hint" style="display:none;margin-bottom:12px">
             This browser is not paired to a household yet. To connect your own second device, choose <strong>Re-pair from recovery key</strong>. To add another person, use the household ID, one-time invite code, and household code. Creating a new household starts a separate household.
           </div>
+          <button id="householdIdVisibilityButton" class="btn btn-ghost" type="button" onclick="toggleHouseholdIdVisibility()" aria-pressed="false" style="display:none;margin:8px 0">Show Household ID</button>
           <div id="householdIdDetails" style="display:none;margin:12px 0;padding:12px;background:var(--bg2);border-radius:10px">
             <div class="form-label">Household ID</div>
             <div style="display:flex;align-items:center;gap:8px">
@@ -1835,7 +1840,7 @@ html, body { background: var(--bg); color: var(--text); }
           </div>
         </div>
         <button id="generateInviteButton" onclick="generateHouseholdInvite()" style="margin-top:8px;background:rgba(91,127,255,0.12);border:1px solid rgba(91,127,255,0.25);border-radius:8px;padding:8px 12px;color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;display:none">＋ Generate one-time invite</button>
-        <button id="approveDevicesButton" onclick="approvePendingDevices()" style="margin-top:8px;margin-left:6px;background:rgba(76,201,138,0.12);border:1px solid rgba(76,201,138,0.25);border-radius:8px;padding:8px 12px;color:var(--green);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;display:none">Approve pending devices</button>
+        <button id="approveDevicesButton" onclick="approvePendingDevices()" style="margin-top:8px;margin-left:6px;background:rgba(76,201,138,0.12);border:1px solid rgba(76,201,138,0.25);border-radius:8px;padding:8px 12px;color:var(--green);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;display:none">Checking device approvals…</button>
         <button id="regenerateCodeButton" onclick="regenerateHouseholdCode()" style="margin-top:8px;margin-left:6px;background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text2);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;display:none">Regenerate household code</button>
         <button id="householdSidebarHelpToggle" class="btn btn-ghost" type="button" onclick="toggleHouseholdShareHelp('householdSidebarShareHelp','householdSidebarHelpToggle')" aria-expanded="false" aria-controls="householdSidebarShareHelp" style="display:none;margin-top:8px;width:100%">Help with sharing</button>
         <div id="householdSidebarShareHelp" style="display:none;margin-top:8px;padding:12px;background:var(--bg2);border-radius:10px;font-size:12px;color:var(--text2);line-height:1.6"></div>
@@ -1849,7 +1854,7 @@ html, body { background: var(--bg); color: var(--text); }
       <!-- Members online -->
       <div style="background:var(--bg2);border-radius:10px;padding:10px 12px;margin-bottom:10px">
         <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">Household Members</div>
-        <div id="membersList" style="display:flex;flex-direction:column;gap:6px">
+        <div id="membersList" style="display:flex;flex-direction:column;gap:6px;width:100%;min-width:0">
           <div style="font-size:12px;color:var(--text3)">Loading members…</div>
         </div>
       </div>
@@ -2656,6 +2661,7 @@ if(!['avalanche','snowball','equal'].includes(state.payoffStrategy)){
 }
 
 let householdId = localStorage.getItem('clearpath_household') || null;
+let householdIdVisible = false;
 let pendingHouseholdId = localStorage.getItem('clearpath_pending_household') || null;
 let pendingHouseholdUserId = localStorage.getItem('clearpath_pending_household_user') || null;
 let pendingHouseholdPollTimer = null;
@@ -2664,6 +2670,10 @@ let pendingHouseholdRetryAvailable = false;
 let pendingDeviceApprovals = [];
 let pendingDeviceApprovalWrappedIds = new Set();
 let pendingDeviceApprovalProcessing = false;
+let pendingDeviceApprovalCount = null;
+let deviceKeyRepairCount = 0;
+let pendingDeviceApprovalCheckError = '';
+let pendingDeviceApprovalStatusLoading = false;
 let syncChannel = null;
 let isSyncing = false;
 
@@ -2677,10 +2687,11 @@ let onlineMembers = {}; // { memberId: { name, lastSeen } }
 function setSyncStatus(status){
   if(status==='offline' && householdId && householdId!=='__local__' && currentUser && !householdKey) status='needs-repair';
   currentSyncStatus=status;
+  const isPaired=!!householdId&&householdId!=='__local__';
   const dot = document.getElementById('syncDot');
   const txt = document.getElementById('syncStatusText');
   if(dot) dot.className = 'sync-dot ' + status;
-  const labels = { online:'Connected', syncing:'Syncing', offline:'Local Only', error:'Sync unavailable', 'needs-repair':'Needs Re-pair', 'pending-approval':'Needs Approval' };
+  const labels = { online:'Connected', syncing:'Syncing', offline:isPaired?'Connected · Offline':'Local Only', error:'Sync unavailable', 'needs-repair':'Needs Re-pair', 'pending-approval':'Needs Approval' };
   const colors  = { online:'var(--green)', syncing:'var(--orange)', offline:'var(--text3)', error:'var(--red)', 'needs-repair':'var(--red)', 'pending-approval':'var(--orange)' };
   if(txt){ txt.textContent = labels[status]||status; txt.style.color = colors[status]||'var(--text3)'; }
 
@@ -2720,18 +2731,22 @@ function renderMembers(){
   el.innerHTML = householdMembers.map(member => {
     const presence=onlineMembers[member.user_id];
     const isMe=member.user_id===myMemberId;
+    const isOnline=!!presence||(isMe&&currentSyncStatus==='online');
     const name=escapeHTML(member.display_name||presence?.name||(isMe?'You':'Household member'));
-    const status=presence?'Online':'Approved · Offline';
-    return `<div style="display:flex;align-items:center;gap:8px">
-      <div style="width:8px;height:8px;border-radius:50%;background:${presence?'var(--green)':'var(--text3)'};flex-shrink:0"></div>
-      <div style="font-size:12px;font-weight:600;color:var(--text)">${name}${isMe?' (you)':''}</div>
-      <div style="font-size:10px;color:var(--text3);margin-left:auto">${status}</div>
+    const status=isOnline?'Online':'Connected · Offline';
+    return `<div class="household-member-row">
+      <div style="width:8px;height:8px;border-radius:50%;background:${isOnline?'var(--green)':'var(--text3)'};flex:0 0 8px"></div>
+      <div class="household-member-name">${name}${isMe?' (you)':''}</div>
+      <div class="household-member-status${isOnline?' online':''}">${status}</div>
     </div>`;
   }).join('');
   const inviteButton=document.getElementById('generateInviteButton');
   if(inviteButton) inviteButton.style.display=currentHouseholdRole==='owner'?'inline-block':'none';
   const approveButton=document.getElementById('approveDevicesButton');
-  if(approveButton) approveButton.style.display=currentHouseholdRole==='owner'?'inline-block':'none';
+  if(approveButton){
+    approveButton.style.display=currentHouseholdRole==='owner'?'inline-block':'none';
+    updatePendingDeviceApprovalButton();
+  }
   const regenerateButton=document.getElementById('regenerateCodeButton');
   if(regenerateButton) regenerateButton.style.display=currentHouseholdRole==='owner'?'inline-block':'none';
   const leaveButton=document.getElementById('leaveHouseholdButton');
@@ -2759,6 +2774,7 @@ async function loadHouseholdMembers(){
   const me=householdMembers.find(member=>member.user_id===currentUser.id);
   currentHouseholdRole=me?.role||'member';
   renderMembers();
+  if(currentHouseholdRole==='owner') await refreshPendingDeviceApprovalStatus();
   return true;
 }
 
@@ -2813,44 +2829,70 @@ async function copyInviteCode(){
 }
 
 // ══════════ PRESENCE TRACKING ══════════
+function refreshOnlineMemberPresence(channel){
+  if(presenceChannel!==channel) return;
+  const presenceState=channel.presenceState();
+  onlineMembers={};
+  Object.entries(presenceState).forEach(([key,presences])=>{
+    if(presences?.length){
+      onlineMembers[key]={
+        name:presences[0].name||null,
+        lastSeen:presences[0].lastSeen||Date.now()
+      };
+    }
+  });
+  renderMembers();
+}
+
 function startPresence(){
   if(!householdId || householdId==='__local__' || !currentUser) return;
   if(presenceChannel) presenceChannel.unsubscribe();
   if(presenceHeartbeat) clearInterval(presenceHeartbeat);
 
-  presenceChannel = sb.channel('presence_' + householdId, {
+  onlineMembers={};
+  const channel=sb.channel('presence_' + householdId, {
     config: { presence: { key: myMemberId } }
   });
+  presenceChannel=channel;
 
-  presenceChannel
+  channel
     .on('presence', { event: 'sync' }, () => {
-      const state2 = presenceChannel.presenceState();
-      onlineMembers = {};
-      Object.entries(state2).forEach(([key, presences]) => {
-        if(presences && presences[0]){
-          onlineMembers[key] = { name: presences[0].name || null, lastSeen: presences[0].lastSeen || Date.now() };
-        }
-      });
-      renderMembers();
+      refreshOnlineMemberPresence(channel);
     })
     .on('presence', { event: 'join' }, ({ key, newPresences }) => {
+      if(presenceChannel!==channel) return;
+      refreshOnlineMemberPresence(channel);
+      if(!onlineMembers[key]&&newPresences?.length){
+        onlineMembers[key]={name:newPresences[0].name||null,lastSeen:newPresences[0].lastSeen||Date.now()};
+        renderMembers();
+      }
       if(key !== myMemberId){
         showSyncToast('👋 Partner joined the household!');
       }
-      onlineMembers[key] = { name: newPresences[0]?.name||null, lastSeen: Date.now() };
-      renderMembers();
     })
     .on('presence', { event: 'leave' }, ({ key }) => {
-      delete onlineMembers[key];
-      renderMembers();
-      if(key !== myMemberId) showSyncToast('👋 Partner went offline');
+      if(presenceChannel!==channel) return;
+      refreshOnlineMemberPresence(channel);
+      if(!onlineMembers[key]&&key !== myMemberId) showSyncToast('👋 Partner went offline');
     })
     .subscribe(async (status) => {
+      if(presenceChannel!==channel) return;
       if(status === 'SUBSCRIBED'){
-        await presenceChannel.track({ name: getSignedInDisplayName(), lastSeen: Date.now() });
-        // Heartbeat every 30s
+        try{
+          const trackStatus=await channel.track({name:getSignedInDisplayName(),lastSeen:Date.now()});
+          if(trackStatus!=='ok') throw new Error('Realtime presence returned '+trackStatus+'.');
+        }catch(error){
+          console.warn('Household presence error:',error.message);
+          showSyncToast('Household data is connected, but live member status is unavailable.');
+        }
         presenceHeartbeat=setInterval(async () => {
-          await presenceChannel.track({ name: getSignedInDisplayName(), lastSeen: Date.now() });
+          if(presenceChannel!==channel) return;
+          try{
+            const trackStatus=await channel.track({name:getSignedInDisplayName(),lastSeen:Date.now()});
+            if(trackStatus!=='ok') console.warn('Household presence heartbeat returned:',trackStatus);
+          }catch(error){
+            console.warn('Household presence heartbeat failed:',error.message);
+          }
         }, 30000);
       }
     });
@@ -2907,6 +2949,22 @@ function subscribeToHousehold(){
   if(syncChannel) syncChannel.unsubscribe();
   syncChannel = sb
     .channel('clearpath_' + householdId)
+    .on('postgres_changes', {
+      event: '*',
+      schema: 'public',
+      table: 'household_devices',
+      filter: `household_id=eq.${householdId}`
+    }, () => {
+      if(currentHouseholdRole==='owner') refreshPendingDeviceApprovalStatus();
+    })
+    .on('postgres_changes', {
+      event: '*',
+      schema: 'public',
+      table: 'household_wrapped_keys',
+      filter: `household_id=eq.${householdId}`
+    }, () => {
+      if(currentHouseholdRole==='owner') refreshPendingDeviceApprovalStatus();
+    })
     .on('postgres_changes', {
       event: '*',
       schema: 'public',
@@ -3314,19 +3372,94 @@ async function checkPendingHouseholdApproval(){
   }
 }
 
-async function approvePendingDevices(){
-  if(!householdId||currentHouseholdRole!=='owner') return;
+function updatePendingDeviceApprovalButton(){
+  const button=document.getElementById('approveDevicesButton');
+  if(!button) return;
+  const isOwner=!!householdId&&householdId!=='__local__'&&currentHouseholdRole==='owner';
+  button.style.display=isOwner?'inline-block':'none';
+  if(!isOwner) return;
+  if(pendingDeviceApprovalStatusLoading||pendingDeviceApprovalCount===null){
+    button.textContent='Checking device approvals…';
+    button.disabled=true;
+    return;
+  }
+  if(pendingDeviceApprovalCheckError){
+    button.textContent='Retry approval check';
+    button.disabled=false;
+    return;
+  }
+  if(pendingDeviceApprovalCount>0){
+    button.textContent='Approve Pending Devices';
+    button.disabled=false;
+    return;
+  }
+  if(deviceKeyRepairCount>0){
+    button.textContent='Repair Device Key Sharing';
+    button.disabled=false;
+    return;
+  }
+  button.textContent='No Pending Device(s) Approval';
+  button.disabled=true;
+}
+
+async function loadHouseholdDeviceSetupState(){
   const {data:devices,error}=await sb.from('household_devices').select('id,name,user_id,public_key,status')
     .eq('household_id',householdId).in('status',['pending','approved']);
-  if(error){ showSyncToast(error.message); return; }
+  if(error) throw error;
   const {data:existingKeys,error:keyError}=await sb.from('household_wrapped_keys').select('device_id')
     .eq('household_id',householdId).eq('key_version',householdKeyVersion);
-  if(keyError){ showSyncToast(keyError.message); return; }
-  const wrappedDeviceIds=new Set((existingKeys||[]).map(key=>key.device_id));
-  const needingSetup=(devices||[]).filter(device=>device.status==='pending'||!wrappedDeviceIds.has(device.id));
+  if(keyError) throw keyError;
+  return {
+    devices:devices||[],
+    wrappedDeviceIds:new Set((existingKeys||[]).map(key=>key.device_id))
+  };
+}
+
+async function refreshPendingDeviceApprovalStatus(){
+  if(pendingDeviceApprovalStatusLoading) return;
+  if(!householdId||currentHouseholdRole!=='owner'){
+    pendingDeviceApprovalCount=null;
+    deviceKeyRepairCount=0;
+    pendingDeviceApprovalCheckError='';
+    updatePendingDeviceApprovalButton();
+    return;
+  }
+  pendingDeviceApprovalStatusLoading=true;
+  pendingDeviceApprovalCount=null;
+  pendingDeviceApprovalCheckError='';
+  updatePendingDeviceApprovalButton();
+  try{
+    const {devices,wrappedDeviceIds}=await loadHouseholdDeviceSetupState();
+    pendingDeviceApprovalCount=devices.filter(device=>device.status==='pending').length;
+    deviceKeyRepairCount=devices.filter(device=>device.status==='approved'&&!wrappedDeviceIds.has(device.id)).length;
+  }catch(error){
+    pendingDeviceApprovalCheckError=error.message||'Unable to check device approvals.';
+    console.warn('Device approval status check failed:',pendingDeviceApprovalCheckError);
+  }finally{
+    pendingDeviceApprovalStatusLoading=false;
+    updatePendingDeviceApprovalButton();
+  }
+}
+
+async function approvePendingDevices(){
+  if(!householdId||currentHouseholdRole!=='owner') return;
+  let devices,wrappedDeviceIds;
+  try{
+    ({devices,wrappedDeviceIds}=await loadHouseholdDeviceSetupState());
+  }catch(error){
+    pendingDeviceApprovalCheckError=error.message||'Unable to check device approvals.';
+    updatePendingDeviceApprovalButton();
+    showSyncToast('Could not check device approvals: '+pendingDeviceApprovalCheckError);
+    return;
+  }
+  pendingDeviceApprovalCount=devices.filter(device=>device.status==='pending').length;
+  deviceKeyRepairCount=devices.filter(device=>device.status==='approved'&&!wrappedDeviceIds.has(device.id)).length;
+  pendingDeviceApprovalCheckError='';
+  updatePendingDeviceApprovalButton();
+  const needingSetup=devices.filter(device=>device.status==='pending'||!wrappedDeviceIds.has(device.id));
   if(!needingSetup.length){
     await loadHouseholdMembers();
-    showSyncToast('No pending devices. Household members refreshed.');
+    showSyncToast('No pending device approvals.');
     return;
   }
   if(!householdKey){
@@ -3868,6 +4001,7 @@ function showHouseholdPage(){
   document.getElementById('methodsSection').style.display='none';
   document.getElementById('householdSetupSection').style.display='block';
   syncHouseholdManagementUI();
+  if(currentHouseholdRole==='owner') refreshPendingDeviceApprovalStatus();
 }
 function hideHouseholdPage(){
   document.querySelector('.more-grid').style.display='grid';
@@ -3885,6 +4019,10 @@ function openHouseholdManagementFromWelcome(){
   hideHouseholdScreen();
   switchTab('more');
   showHouseholdPage();
+}
+function toggleHouseholdIdVisibility(){
+  householdIdVisible=!householdIdVisible;
+  syncHouseholdManagementUI();
 }
 function syncHouseholdManagementUI(){
   const connected=!!householdId && householdId!=='__local__';
@@ -3904,13 +4042,19 @@ function syncHouseholdManagementUI(){
   const sidebarHelpButton=document.getElementById('householdSidebarHelpToggle');
   const canShare=connected&&currentHouseholdRole==='owner';
   if(status){
-    const labels={online:'Connected',syncing:'Syncing',offline:'Local Only',error:'Sync unavailable','needs-repair':'Needs Re-pair','pending-approval':'Needs Approval'};
+    const labels={online:'Connected',syncing:'Syncing',offline:connected?'Connected · Offline':'Local Only',error:'Sync unavailable','needs-repair':'Needs Re-pair','pending-approval':'Needs Approval'};
     status.textContent=labels[currentSyncStatus]||(!connected?'Local Only':'Connected');
   }
   if(pairingHint) pairingHint.style.display=currentUser&&!connected&&!pending?'block':'none';
-  if(householdIdDetails) householdIdDetails.style.display=connected?'block':'none';
+  const visibilityButton=document.getElementById('householdIdVisibilityButton');
+  if(visibilityButton){
+    visibilityButton.style.display=connected?'inline-flex':'none';
+    visibilityButton.textContent=householdIdVisible?'Hide Household ID':'Show Household ID';
+    visibilityButton.setAttribute('aria-pressed',String(householdIdVisible));
+  }
+  if(householdIdDetails) householdIdDetails.style.display=connected&&householdIdVisible?'block':'none';
   if(householdIdValue) householdIdValue.textContent=connected?householdId:'';
-  if(sidebarIdDetails) sidebarIdDetails.style.display=connected?'block':'none';
+  if(sidebarIdDetails) sidebarIdDetails.style.display=connected&&householdIdVisible?'block':'none';
   if(sidebarIdValue) sidebarIdValue.textContent=connected?householdId:'';
   if(create) create.style.display=connected||pending?'none':'block';
   if(join) join.style.display=connected||pending?'none':'block';
