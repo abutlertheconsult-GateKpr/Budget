@@ -13,13 +13,13 @@
 
 <title>ClearPath — Debt Payoff</title>
 
-<link rel="manifest" href="manifest.json?v=16">
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=16">
-<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=16">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=16">
-<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=16">
-<link rel="shortcut icon" href="favicon.ico?v=16">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=16">
+<link rel="manifest" href="manifest.json?v=17">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=17">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=17">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=17">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=17">
+<link rel="shortcut icon" href="favicon.ico?v=17">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=17">
 <script>document.documentElement.dataset.theme = localStorage.getItem('clearpath_theme') === 'dark' ? 'dark' : 'light';</script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -2767,21 +2767,48 @@ function escapeHTML(value){
 
 async function loadHouseholdMembers(){
   if(!householdId||!currentUser) return;
-  const {data,error}=await sb.rpc('list_clearpath_household_members',{
+  let data=null;
+  let loadError=null;
+  const rpcResult=await sb.rpc('list_clearpath_household_members',{
     p_household_id:householdId
   });
-  if(error){
+  data=rpcResult.data;
+  loadError=rpcResult.error;
+
+  if(!loadError){
+    if(data&&typeof data==='object'&&!Array.isArray(data)){
+      data=data.members||data.rows||data.result||[];
+    }
+  }
+
+  if(loadError||!Array.isArray(data)){
+    const fallback=await sb.from('clearpath_household_members').select('*')
+      .eq('household_id',householdId);
+    if(!fallback.error){
+      data=fallback.data||[];
+      loadError=null;
+    }else if(!loadError){
+      loadError=fallback.error;
+    }
+  }
+
+  if(loadError){
     const membersList=document.getElementById('membersList');
-    if(membersList) membersList.textContent='Could not load household members: '+error.message;
-    setHouseholdMessage('Household connected, but member details could not be loaded: '+error.message);
+    if(membersList) membersList.textContent='Could not load household members: '+loadError.message;
+    setHouseholdMessage('Household connected, but member details could not be loaded: '+loadError.message);
     setSyncStatus('error');
     return false;
   }
-  householdMembers=(data||[]).map(member=>({
+  householdMembers=(Array.isArray(data)?data:[]).map(member=>({
     ...member,
-    user_id:member.user_id||member.member_user_id||member.id,
-    display_name:member.display_name||member.profile_display_name||member.email||null
-  }));
+    user_id:member.user_id||member.member_user_id||member.profile_user_id||member.id||null,
+    role:member.role||member.member_role||'member',
+    status:member.status||member.member_status||'approved',
+    display_name:member.display_name||member.profile_display_name||member.member_name||member.email||null
+  })).filter(member=>{
+    if(!member.user_id) return false;
+    return !member.status||member.status==='approved';
+  });
   const me=householdMembers.find(member=>member.user_id===currentUser.id);
   currentHouseholdRole=me?.role||'member';
   renderMembers();
