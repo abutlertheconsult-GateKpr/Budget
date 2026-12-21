@@ -13,13 +13,13 @@
 
 <title>ClearPath — Debt Payoff</title>
 
-<link rel="manifest" href="manifest.json?v=17">
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=17">
-<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=17">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=17">
-<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=17">
-<link rel="shortcut icon" href="favicon.ico?v=17">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=17">
+<link rel="manifest" href="manifest.json?v=18">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=18">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=18">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=18">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=18">
+<link rel="shortcut icon" href="favicon.ico?v=18">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=18">
 <script>document.documentElement.dataset.theme = localStorage.getItem('clearpath_theme') === 'dark' ? 'dark' : 'light';</script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -2427,7 +2427,7 @@ async function secureWrapKey(targetPublicKeyB64){
 async function secureUnwrapKey(wrapped){
   if(!wrapped) throw new Error('No wrapped household key was found for this device.');
   const pair=await secureGetDevicePair();
-  const ownerMember=await sb.from('household_members').select('user_id')
+  const ownerMember=await sb.from('clearpath_household_members').select('user_id')
     .eq('household_id',householdId).eq('role','owner').eq('status','approved').maybeSingle();
   if(ownerMember.error) throw ownerMember.error;
   const ownerDevice=await sb.from('household_devices').select('public_key')
@@ -2775,6 +2775,13 @@ async function loadHouseholdMembers(){
   data=rpcResult.data;
   loadError=rpcResult.error;
 
+  if(typeof data==='string'){
+    try{
+      data=JSON.parse(data);
+    }catch(error){
+      console.warn('Could not parse household member RPC response:',error.message);
+    }
+  }
   if(!loadError){
     if(data&&typeof data==='object'&&!Array.isArray(data)){
       data=data.members||data.rows||data.result||[];
@@ -2807,7 +2814,8 @@ async function loadHouseholdMembers(){
     display_name:member.display_name||member.profile_display_name||member.member_name||member.email||null
   })).filter(member=>{
     if(!member.user_id) return false;
-    return !member.status||member.status==='approved';
+    const status=String(member.status||'approved').toLower();
+    return status==='approved'||status==='active'||status==='member';
   });
   const me=householdMembers.find(member=>member.user_id===currentUser.id);
   currentHouseholdRole=me?.role||'member';
@@ -3684,7 +3692,7 @@ async function repairFromRecovery(){
       public_key:publicKey,status:'approved',approved_at:new Date().toISOString()
     }).select('id').single();
     if(deviceError) throw deviceError;
-    const {data:owner,error:ownerError}=await sb.from('household_members').select('user_id')
+    const {data:owner,error:ownerError}=await sb.from('clearpath_household_members').select('user_id')
       .eq('household_id',id).eq('role','owner').eq('status','approved').maybeSingle();
     if(ownerError) throw ownerError;
     const {data:ownerDevice,error:ownerDeviceError}=await sb.from('household_devices').select('public_key')
@@ -3696,7 +3704,7 @@ async function repairFromRecovery(){
       household_id:id,device_id:device.id,key_version:1,iv:wrap.iv,ciphertext:wrap.ciphertext
     });
     if(wrapError) throw wrapError;
-    const {data:membership,error:membershipError}=await sb.from('household_members').select('role')
+    const {data:membership,error:membershipError}=await sb.from('clearpath_household_members').select('role')
       .eq('household_id',id).eq('user_id',currentUser.id).eq('status','approved').maybeSingle();
     if(membershipError) throw membershipError;
     pendingRecoverySetup={
@@ -3807,7 +3815,7 @@ async function resumeSavedHousehold(){
 
   resumingHousehold=true;
   try{
-    const {data,error}=await sb.from('household_members').select('role,status')
+    const {data,error}=await sb.from('clearpath_household_members').select('role,status')
       .eq('household_id',saved).eq('user_id',currentUser.id).maybeSingle();
     if(error) throw error;
     if(!data || data.status!=='approved'){
