@@ -13,13 +13,13 @@
 
 <title>ClearPath — Debt Payoff</title>
 
-<link rel="manifest" href="manifest.json?v=14">
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=14">
-<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=14">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=14">
-<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=14">
-<link rel="shortcut icon" href="favicon.ico?v=14">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=14">
+<link rel="manifest" href="manifest.json?v=16">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=16">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=16">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=16">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=16">
+<link rel="shortcut icon" href="favicon.ico?v=16">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=16">
 <script>document.documentElement.dataset.theme = localStorage.getItem('clearpath_theme') === 'dark' ? 'dark' : 'light';</script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -500,7 +500,11 @@ html, body {
 .household-member-name { flex:1; min-width:0; overflow-wrap:anywhere; word-break:break-word; font-size:12px; font-weight:600; color:var(--text); }
 .household-member-status { flex:0 0 96px; max-width:96px; margin-left:auto; text-align:right; overflow-wrap:anywhere; word-break:break-word; font-size:10px; color:var(--text3); }
 .household-member-status.online { color:var(--green); }
+.household-member-remove { flex:0 0 auto; border:1px solid rgba(255,95,95,0.25); border-radius:7px; background:rgba(255,95,95,0.08); color:var(--red); padding:5px 7px; font-size:10px; font-weight:700; cursor:pointer; font-family:inherit; }
 @media (max-width: 600px) {
+  .household-member-row { flex-wrap:wrap; }
+  .household-member-status { flex-basis:82px; max-width:82px; }
+  .household-member-remove { margin-left:auto; }
   #appDialogModal, #deviceApprovalModal { align-items: flex-end; padding: 0; }
   #appDialogModal .modal-sheet, #deviceApprovalModal .modal-sheet {
     border-radius: 24px 24px 0 0;
@@ -2734,10 +2738,12 @@ function renderMembers(){
     const isOnline=!!presence||(isMe&&currentSyncStatus==='online');
     const name=escapeHTML(member.display_name||presence?.name||(isMe?'You':'Household member'));
     const status=isOnline?'Online':'Connected · Offline';
+    const canRemove=currentHouseholdRole==='owner'&&!isMe;
     return `<div class="household-member-row">
       <div style="width:8px;height:8px;border-radius:50%;background:${isOnline?'var(--green)':'var(--text3)'};flex:0 0 8px"></div>
       <div class="household-member-name">${name}${isMe?' (you)':''}</div>
       <div class="household-member-status${isOnline?' online':''}">${status}</div>
+      ${canRemove?`<button type="button" class="household-member-remove" onclick="removeHouseholdMember('${escapeHTML(member.user_id)}')">Remove</button>`:''}
     </div>`;
   }).join('');
   const inviteButton=document.getElementById('generateInviteButton');
@@ -2761,8 +2767,9 @@ function escapeHTML(value){
 
 async function loadHouseholdMembers(){
   if(!householdId||!currentUser) return;
-  const {data,error}=await sb.from('household_members').select('user_id,role,status,display_name')
-    .eq('household_id',householdId).eq('status','approved');
+  const {data,error}=await sb.rpc('list_clearpath_household_members',{
+    p_household_id:householdId
+  });
   if(error){
     const membersList=document.getElementById('membersList');
     if(membersList) membersList.textContent='Could not load household members: '+error.message;
@@ -2770,12 +2777,44 @@ async function loadHouseholdMembers(){
     setSyncStatus('error');
     return false;
   }
-  householdMembers=data||[];
+  householdMembers=(data||[]).map(member=>({
+    ...member,
+    user_id:member.user_id||member.member_user_id||member.id,
+    display_name:member.display_name||member.profile_display_name||member.email||null
+  }));
   const me=householdMembers.find(member=>member.user_id===currentUser.id);
   currentHouseholdRole=me?.role||'member';
   renderMembers();
   if(currentHouseholdRole==='owner') await refreshPendingDeviceApprovalStatus();
   return true;
+}
+
+async function removeHouseholdMember(memberUserId){
+  if(!householdId||currentHouseholdRole!=='owner'||!memberUserId) return;
+  if(memberUserId===currentUser?.id){
+    await appAlert('The household owner cannot remove themselves.','Remove member');
+    return;
+  }
+  const member=householdMembers.find(item=>item.user_id===memberUserId);
+  const memberName=member?.display_name||member?.email||'this member';
+  const confirmed=await appConfirm(`Remove ${memberName} from this household? They will lose access to the shared household data.`,{
+    title:'Remove household member',
+    confirmText:'Remove member',
+    danger:true
+  });
+  if(!confirmed) return;
+  try{
+    const {error}=await sb.rpc('remove_clearpath_household_member',{
+      p_household_id:householdId,
+      p_member_user_id:memberUserId
+    });
+    if(error) throw error;
+  }catch(error){
+    await appAlert('Could not remove household member: '+error.message,'Could not remove member');
+    return;
+  }
+  await loadHouseholdMembers();
+  showSyncToast(`${memberName} was removed from the household.`);
 }
 
 async function generateHouseholdInvite(){
@@ -3702,7 +3741,7 @@ async function leaveHousehold(){
     title:'Leave household',confirmText:'Leave household',danger:true
   })) return;
   try{
-    const {error}=await sb.rpc('leave_household',{
+    const {error}=await sb.rpc('leave_clearpath_household',{
       p_household_id:householdId
     });
     if(error) throw error;

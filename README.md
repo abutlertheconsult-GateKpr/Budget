@@ -37,3 +37,15 @@ to anyone and will no longer be accessible under the new policies. Restore the
 backed-up data into a newly created household after setup.
 Do not share Supabase service-role credentials with the client or with anyone
 joining a household.
+
+## Incremental Supabase migrations
+
+The baseline `supabase_household_auth.sql` file has already been executed and
+should not be edited for later changes. Store new SQL migrations in
+`supabase/migrations/` instead.
+
+Before deploying owner removal, run
+[`supabase/migrations/20261221_remove_clearpath_household_member.sql`](./supabase/migrations/20261221_remove_clearpath_household_member.sql)
+in the Supabase SQL Editor. It creates the
+`remove_clearpath_household_member` RPC and grants execution only to authenticated
+users.
