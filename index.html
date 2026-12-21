@@ -13,13 +13,13 @@
 
 <title>ClearPath — Debt Payoff</title>
 
-<link rel="manifest" href="manifest.json?v=19">
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=19">
-<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=19">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=19">
-<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=19">
-<link rel="shortcut icon" href="favicon.ico?v=19">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=19">
+<link rel="manifest" href="manifest.json?v=20">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=20">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=20">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=20">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=20">
+<link rel="shortcut icon" href="favicon.ico?v=20">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20">
 <script>document.documentElement.dataset.theme = localStorage.getItem('clearpath_theme') === 'dark' ? 'dark' : 'light';</script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -2765,45 +2765,58 @@ function escapeHTML(value){
   }[char]));
 }
 
+async function withHouseholdListTimeout(promise,timeoutMs=8000){
+  let timer=null;
+  try{
+    return await Promise.race([
+      Promise.resolve(promise),
+      new Promise((resolve,reject)=>{
+        timer=setTimeout(()=>reject(new Error('Household member request timed out.')),timeoutMs);
+      })
+    ]);
+  }finally{
+    if(timer) clearTimeout(timer);
+  }
+}
+
 async function loadHouseholdMembers(){
   if(!householdId||!currentUser) return;
+  const membersList=document.getElementById('membersList');
+  if(membersList) membersList.textContent='Loading members…';
   let data=null;
   let loadError=null;
-  const rpcResult=await sb.rpc('list_clearpath_household_members',{
-    p_household_id:householdId
-  });
-  data=rpcResult.data;
-  loadError=rpcResult.error;
-
-  if(typeof data==='string'){
-    try{
-      data=JSON.parse(data);
-    }catch(error){
-      console.warn('Could not parse household member RPC response:',error.message);
+  try{
+    const direct=await withHouseholdListTimeout(
+      sb.from('clearpath_household_members').select('*').eq('household_id',householdId)
+    );
+    if(!direct.error){
+      data=direct.data||[];
+    }else{
+      loadError=direct.error;
+      const rpcResult=await withHouseholdListTimeout(
+        sb.rpc('list_clearpath_household_members',{p_household_id:householdId})
+      );
+      if(!rpcResult.error){
+        data=rpcResult.data;
+        loadError=null;
+        if(typeof data==='string'){
+          try{ data=JSON.parse(data); }catch(error){ data=[]; }
+        }
+        if(data&&typeof data==='object'&&!Array.isArray(data)){
+          data=data.members||data.rows||data.result||[];
+        }
+      }else{
+        loadError=rpcResult.error;
+      }
     }
-  }
-  if(!loadError){
-    if(data&&typeof data==='object'&&!Array.isArray(data)){
-      data=data.members||data.rows||data.result||[];
-    }
-  }
-
-  if(loadError||!Array.isArray(data)){
-    const fallback=await sb.from('clearpath_household_members').select('*')
-      .eq('household_id',householdId);
-    if(!fallback.error){
-      data=fallback.data||[];
-      loadError=null;
-    }else if(!loadError){
-      loadError=fallback.error;
-    }
+  }catch(error){
+    loadError=error;
   }
 
   if(loadError){
     const membersList=document.getElementById('membersList');
     if(membersList) membersList.textContent='Could not load household members: '+loadError.message;
     setHouseholdMessage('Household connected, but member details could not be loaded: '+loadError.message);
-    setSyncStatus('error');
     return false;
   }
   householdMembers=(Array.isArray(data)?data:[]).map(member=>({

@@ -1,17 +1,17 @@
-const CACHE = 'clearpath-v19';
+const CACHE = 'clearpath-v20';
 const ASSETS = [
   '/Budget/',
   '/Budget/index.html',
-  '/Budget/manifest.json?v=19',
-  '/Budget/favicon.ico?v=19',
-  '/Budget/favicon.svg?v=19',
-  '/Budget/favicon-16.png?v=19',
-  '/Budget/favicon-32.png?v=19',
-  '/Budget/favicon-48.png?v=19',
-  '/Budget/apple-touch-icon.png?v=19',
-  '/Budget/icon-192.png?v=19',
-  '/Budget/icon-512.png?v=19',
-  '/Budget/icon-maskable-512.png?v=19',
+  '/Budget/manifest.json?v=20',
+  '/Budget/favicon.ico?v=20',
+  '/Budget/favicon.svg?v=20',
+  '/Budget/favicon-16.png?v=20',
+  '/Budget/favicon-32.png?v=20',
+  '/Budget/favicon-48.png?v=20',
+  '/Budget/apple-touch-icon.png?v=20',
+  '/Budget/icon-192.png?v=20',
+  '/Budget/icon-512.png?v=20',
+  '/Budget/icon-maskable-512.png?v=20',
   '/Budget/clearpath-brand-lockup.svg?v=1',
   '/Budget/clearpath-mark.svg?v=1'
 ];
