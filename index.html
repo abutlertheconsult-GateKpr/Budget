@@ -13,13 +13,13 @@
 
 <title>ClearPath — Debt Payoff</title>
 
-<link rel="manifest" href="manifest.json?v=20">
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=20">
-<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=20">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=20">
-<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=20">
-<link rel="shortcut icon" href="favicon.ico?v=20">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20">
+<link rel="manifest" href="manifest.json?v=21">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=21">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=21">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=21">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=21">
+<link rel="shortcut icon" href="favicon.ico?v=21">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=21">
 <script>document.documentElement.dataset.theme = localStorage.getItem('clearpath_theme') === 'dark' ? 'dark' : 'light';</script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -2786,28 +2786,24 @@ async function loadHouseholdMembers(){
   let data=null;
   let loadError=null;
   try{
-    const direct=await withHouseholdListTimeout(
-      sb.from('clearpath_household_members').select('*').eq('household_id',householdId)
+    const rpcResult=await withHouseholdListTimeout(
+      sb.rpc('list_clearpath_household_members',{p_household_id:householdId})
     );
-    if(!direct.error){
-      data=direct.data||[];
-    }else{
-      loadError=direct.error;
-      const rpcResult=await withHouseholdListTimeout(
-        sb.rpc('list_clearpath_household_members',{p_household_id:householdId})
-      );
-      if(!rpcResult.error){
-        data=rpcResult.data;
-        loadError=null;
-        if(typeof data==='string'){
-          try{ data=JSON.parse(data); }catch(error){ data=[]; }
-        }
-        if(data&&typeof data==='object'&&!Array.isArray(data)){
-          data=data.members||data.rows||data.result||[];
-        }
-      }else{
-        loadError=rpcResult.error;
+    if(!rpcResult.error){
+      data=rpcResult.data;
+      if(typeof data==='string'){
+        try{ data=JSON.parse(data); }catch(error){ data=[]; }
       }
+      if(data&&typeof data==='object'&&!Array.isArray(data)){
+        data=data.members||data.rows||data.result||[];
+      }
+    }else{
+      loadError=rpcResult.error;
+      const direct=await withHouseholdListTimeout(
+        sb.from('clearpath_household_members').select('*').eq('household_id',householdId)
+      );
+      if(!direct.error){ data=direct.data||[]; loadError=null; }
+      else loadError=direct.error;
     }
   }catch(error){
     loadError=error;
@@ -3857,6 +3853,8 @@ async function resumeSavedHousehold(){
       return;
     }
     const role=membership.role||membership.member_role||'member';
+    householdId=saved;
+    await loadHouseholdMembers();
     const connected=await connectToHousehold(saved,role);
     if(!connected){
       hideHouseholdScreen();
