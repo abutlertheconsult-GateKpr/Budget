@@ -13,13 +13,13 @@
 
 <title>ClearPath — Debt Payoff</title>
 
-<link rel="manifest" href="manifest.json?v=21">
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=21">
-<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=21">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=21">
-<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=21">
-<link rel="shortcut icon" href="favicon.ico?v=21">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=21">
+<link rel="manifest" href="manifest.json?v=23">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=23">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=23">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=23">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=23">
+<link rel="shortcut icon" href="favicon.ico?v=23">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=23">
 <script>document.documentElement.dataset.theme = localStorage.getItem('clearpath_theme') === 'dark' ? 'dark' : 'light';</script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1923,6 +1923,8 @@ html, body { background: var(--bg); color: var(--text); }
     <button id="panelSignOutButton" type="button" onclick="signOutWithGoogle()" style="display:none;width:100%;margin-top:8px;padding:10px;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;color:var(--text2);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">
       Sign out
     </button>
+    <div id="panelSignedInEmail" style="display:none;margin-top:5px;text-align:center;font-size:10px;color:var(--text3);overflow-wrap:anywhere"><i></i></div>
+    <div style="margin-top:5px;text-align:center;font-size:10px;color:var(--text3)"><i id="appVersionLabel">V29</i></div>
   </div>
 </div>
 
@@ -2581,6 +2583,7 @@ function updateAuthUI(){
   const status=document.getElementById('authStatus');
   const authActions=document.getElementById('householdAuthActions');
   const panelSignOut=document.getElementById('panelSignOutButton');
+  const panelSignedInEmail=document.getElementById('panelSignedInEmail');
   if(status){
     status.textContent=householdNotice|| (currentUser
       ? 'Signed in as '+getSignedInDisplayName()+'.'
@@ -2588,6 +2591,10 @@ function updateAuthUI(){
   }
   if(authActions) authActions.style.display=currentUser?'none':'block';
   if(panelSignOut) panelSignOut.style.display=currentUser?'block':'none';
+  if(panelSignedInEmail){
+    panelSignedInEmail.style.display=currentUser?'block':'none';
+    panelSignedInEmail.firstElementChild.textContent=currentUser?.email||'Signed-in email unavailable';
+  }
   syncHouseholdManagementUI();
 }
 
@@ -3825,7 +3832,9 @@ async function resumeSavedHousehold(){
   resumingHousehold=true;
   try{
     let membership=null;
-    const rpcResult=await sb.rpc('list_clearpath_household_members',{p_household_id:saved});
+    const rpcResult=await withHouseholdListTimeout(
+      sb.rpc('list_clearpath_household_members',{p_household_id:saved})
+    );
     if(!rpcResult.error){
       let rows=rpcResult.data;
       if(typeof rows==='string'){
@@ -3840,8 +3849,10 @@ async function resumeSavedHousehold(){
       })||null;
     }
     if(!membership){
-      const direct=await sb.from('clearpath_household_members').select('role,status')
-        .eq('household_id',saved).eq('user_id',currentUser.id).maybeSingle();
+      const direct=await withHouseholdListTimeout(
+        sb.from('clearpath_household_members').select('role,status')
+          .eq('household_id',saved).eq('user_id',currentUser.id).maybeSingle()
+      );
       if(direct.error) throw direct.error;
       membership=direct.data;
     }
@@ -5654,6 +5665,8 @@ async function checkAppVersion(){
     if(!response.ok) return;
 
     const data = await response.json();
+    const versionLabel=document.getElementById('appVersionLabel');
+    if(versionLabel&&data.version!==undefined) versionLabel.textContent='V'+data.version;
     if(Number(data.version) > Number(CURRENT_VERSION)){
       availableVersion = data.version;
       showUpdate();
