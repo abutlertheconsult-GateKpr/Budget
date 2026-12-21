@@ -13,13 +13,13 @@
 
 <title>ClearPath — Debt Payoff</title>
 
-<link rel="manifest" href="manifest.json?v=18">
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=18">
-<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=18">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=18">
-<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=18">
-<link rel="shortcut icon" href="favicon.ico?v=18">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=18">
+<link rel="manifest" href="manifest.json?v=19">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=19">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=19">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=19">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=19">
+<link rel="shortcut icon" href="favicon.ico?v=19">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=19">
 <script>document.documentElement.dataset.theme = localStorage.getItem('clearpath_theme') === 'dark' ? 'dark' : 'light';</script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -2814,7 +2814,7 @@ async function loadHouseholdMembers(){
     display_name:member.display_name||member.profile_display_name||member.member_name||member.email||null
   })).filter(member=>{
     if(!member.user_id) return false;
-    const status=String(member.status||'approved').toLower();
+    const status=String(member.status||'approved').toLowerCase();
     return status==='approved'||status==='active'||status==='member';
   });
   const me=householdMembers.find(member=>member.user_id===currentUser.id);
@@ -3815,21 +3815,43 @@ async function resumeSavedHousehold(){
 
   resumingHousehold=true;
   try{
-    const {data,error}=await sb.from('clearpath_household_members').select('role,status')
-      .eq('household_id',saved).eq('user_id',currentUser.id).maybeSingle();
-    if(error) throw error;
-    if(!data || data.status!=='approved'){
+    let membership=null;
+    const rpcResult=await sb.rpc('list_clearpath_household_members',{p_household_id:saved});
+    if(!rpcResult.error){
+      let rows=rpcResult.data;
+      if(typeof rows==='string'){
+        try{ rows=JSON.parse(rows); }catch(error){ rows=[]; }
+      }
+      if(rows&&!Array.isArray(rows)){
+        rows=rows.members||rows.rows||rows.result||[];
+      }
+      membership=(Array.isArray(rows)?rows:[]).find(member=>{
+        const userId=member.user_id||member.member_user_id||member.profile_user_id||member.id;
+        return userId===currentUser.id;
+      })||null;
+    }
+    if(!membership){
+      const direct=await sb.from('clearpath_household_members').select('role,status')
+        .eq('household_id',saved).eq('user_id',currentUser.id).maybeSingle();
+      if(direct.error) throw direct.error;
+      membership=direct.data;
+    }
+    if(!membership || !['approved','active','member'].includes(String(membership.status||membership.member_status||'approved').toLowerCase())){
       householdId=null;
       setSyncStatus('offline');
       setHouseholdMessage('This Google account is not a member of the saved household. Create one or use a fresh invite code.');
-      showHouseholdScreen();
+      hideHouseholdScreen();
       return;
     }
-    const connected=await connectToHousehold(saved,data.role||'member');
-    if(!connected) showHouseholdScreen();
+    const role=membership.role||membership.member_role||'member';
+    const connected=await connectToHousehold(saved,role);
+    if(!connected){
+      hideHouseholdScreen();
+      setSyncStatus('needs-repair');
+    }
   }catch(error){
     setHouseholdMessage('Could not verify household membership: '+error.message);
-    showHouseholdScreen();
+    hideHouseholdScreen();
     setSyncStatus('error');
   }finally{
     resumingHousehold=false;
